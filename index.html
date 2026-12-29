@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterglow</title>
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="logo-180.png">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d1a24">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="lib.css">
+<link rel="stylesheet" href="plus.css">
+<link rel="stylesheet" href="smart.css">
+<link rel="stylesheet" href="fijn.css">
+<link rel="stylesheet" href="mooi.css">
+<link rel="stylesheet" href="vorm.css">
+<link rel="stylesheet" href="meerstijl.css">
+<link rel="stylesheet" href="apparaat.css">
+<link rel="stylesheet" href="erbij.css">
+</head>
+<body class="booting">
+
+<!-- Achtergrond: licht in de kleuren van de albumhoes -->
+<div id="bg">
+  <div id="art-bg-a" class="art-bg"></div>
+  <div id="art-bg-b" class="art-bg"></div>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+</div>
+
+<!-- Songtekst -->
+<main id="stage">
+  <div id="lyrics"><div id="lyrics-inner"></div></div>
+  <div id="no-lyrics">
+    <img id="big-art" alt="">
+    <div id="big-title"></div>
+    <div id="big-artist"></div>
+    <div id="big-note"></div>
+  </div>
+</main>
+
+<!-- Niets aan het spelen -->
+<div id="idle">
+  <div id="clock">--:--</div>
+  <div id="idle-text">Zet iets op in Spotify, dan begint het hier te gloeien.</div>
+</div>
+
+<!-- Onderbalk met nummer en bediening -->
+<footer id="bar">
+  <img id="art" alt="">
+  <div id="meta">
+    <div id="title"></div>
+    <div id="artist"></div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div id="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
+  </div>
+  <div id="controls">
+    <button id="btn-prev" title="Vorige (←)"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="btn-play" title="Afspelen / pauzeren (spatie)"><svg id="ico-play" viewBox="0 0 24 24"><path d="M7 4v16l14-8z"/></svg><svg id="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="btn-next" title="Volgende (→)"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+</footer>
+
+<!-- Knoppen rechtsboven -->
+<nav id="tools">
+  <button id="btn-lamp" title="Sfeerlicht: verberg de tekst en toon alleen de kleuren van de hoes (L)"><svg viewBox="0 0 24 24"><path d="M9 21h6v-1H9v1zm3-19a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"/></svg></button>
+  <button id="btn-rate" title="Beoordeel dit nummer" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg></button>
+  <button id="btn-full" title="Volledig scherm (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+  <button id="btn-settings" title="Instellingen"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- Eerste keer: koppelen met Spotify -->
+<section id="setup" class="panel">
+  <div class="card">
+    <div class="logo-dot"></div>
+    <h1>Afterglow</h1>
+    <p class="lead">Je muziek als platenkast. Koppel één keer met Spotify, daarna onthoudt Afterglow het.</p>
+
+    <details open><summary>Zo koppel je Spotify</summary>
+    <div id="setup-steps">
+      <p class="step-intro">Eenmalig instellen, duurt ongeveer 2 minuten:</p>
+      <ol>
+        <li>Open het <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> en log in met je gewone Spotify-account.</li>
+        <li>Klik op <b>Create app</b>. Vul bij naam en beschrijving iets in, bijvoorbeeld <i>Afterglow</i>.</li>
+        <li>Plak bij <b>Redirect URIs</b> dit adres en klik op <b>Add</b>:
+          <div class="copy-row"><code id="redirect-uri"></code><button id="btn-copy" class="small">Kopieer</button></div>
+        </li>
+        <li>Vink <b>Web API</b> en <b>Web Playback SDK</b> aan, ga akkoord met de voorwaarden en klik op <b>Save</b>.</li>
+        <li>Kopieer de <b>Client ID</b> van je nieuwe app en plak hem hieronder.</li>
+      </ol>
+    </div>
+
+    <label for="client-id">Client ID</label>
+    <input id="client-id" placeholder="bijv. 3f9c1a…" autocomplete="off" spellcheck="false">
+    </details>
+    <button id="btn-connect" class="primary">Koppel met Spotify</button>
+    <button id="btn-demo" class="ghost">Eerst een demo bekijken</button>
+    <p id="setup-error" class="error"></p>
+  </div>
+</section>
+
+<!-- Instellingen -->
+<section id="settings" class="panel">
+  <div class="card">
+    <h2>Instellingen</h2>
+    <div class="row"><span>Songtekst eerder / later</span>
+      <div class="stepper"><button id="off-minus" class="small">−</button><span id="off-val">0 ms</span><button id="off-plus" class="small">+</button></div></div>
+    <div class="row"><span>Felheid van het licht</span>
+      <input id="glow" type="range" min="40" max="160" value="100"></div>
+    <div class="keys">
+      <div><kbd>Ctrl</kbd> <kbd>K</kbd> zoek of vraag iets</div><div><kbd>1</kbd> tot <kbd>6</kbd> het menu links</div>
+      <div><kbd>Spatie</kbd> afspelen of pauze</div><div><kbd>←</kbd> <kbd>→</kbd> vorige, volgende</div>
+      <div><kbd>↑</kbd> <kbd>↓</kbd> volume</div><div><kbd>H</kbd> hartje</div>
+      <div><kbd>N</kbd> nu speelt</div><div><kbd>V</kbd> andere weergave daar</div>
+      <div><kbd>Q</kbd> wachtrij en songtekst</div><div><kbd>R</kbd> album-roulette</div>
+      <div><kbd>L</kbd> sfeerlicht: alleen kleuren</div><div><kbd>F</kbd> volledig scherm</div><div><kbd>P</kbd> alleen de plaat, zonder songtekst</div>
+      <div><kbd>T</kbd> tik mee om de songtekst gelijk te zetten</div><div><kbd>[</kbd> <kbd>]</kbd> songtekst eerder, later</div><div><kbd>D</kbd> apparaten</div><div><kbd>M</kbd> meezingen met grote letters</div>
+    </div>
+    <button id="btn-logout" class="ghost">Ontkoppel Spotify</button>
+    <button id="btn-close-settings" class="primary">Klaar</button>
+  </div>
+</section>
+
+<script src="dz.js"></script>
+<script src="app.js"></script>
+
+<script src="theme.js"></script>
+<script src="extras.js"></script>
+<script src="lib.js"></script>
+<script src="mb.js"></script>
+<script src="genre.js"></script>
+<script src="plus.js"></script>
+<script src="smart.js"></script>
+<script src="hoes.js"></script>
+<script src="spel.js"></script>
+<script src="krilscene.js"></script><script src="krilextra.js"></script>
+<script src="krillion.js"></script>
+<script src="meer.js"></script>
+<script src="tip.js"></script>
+<script src="tafel.js"></script>
+<script src="studie.js"></script>
+<script src="vibe.js"></script>
+<script src="kant.js"></script>
+<script src="voorraad.js"></script>
+<script src="bron.js"></script>
+<script src="kies.js"></script>
+<script src="tier.js"></script>
+<script src="beheer.js"></script>
+
+<script src="vorm.js"></script>
+<script src="speler.js"></script>
+<script src="terugblik.js"></script>
+<script src="ditis.js"></script>
+<script src="mixplus.js"></script>
+<script src="spelplus.js"></script>
+<script src="handig.js"></script>
+<script src="apparaat.js"></script>
+<script src="hardloop.js"></script>
+<script src="meezing.js"></script>
+<script src="uitdaging.js"></script>
+<script src="koppel.js"></script>
+
+
+<script>window.LIB?.start();</script>
+</body>
+</html>

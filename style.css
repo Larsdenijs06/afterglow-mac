@@ -1,0 +1,219 @@
+/* Vaste maten. Lettergrootte: 10 12 13 14 15 16 17 18 20 22 25 28 32 38 46 60. Hoeken: 3 5 8 12 16 20 26 34, of 99px voor een pil.
+   Schaduw: sch1 voor iets kleins, sch2 voor een kaart, sch3 voor iets groots dat zweeft. Kies er een uit deze rij, bedenk geen nieuwe. */
+:root { --sch1: 0 8px 20px -8px rgb(0 0 0 / .55); --sch2: 0 20px 46px -14px rgb(0 0 0 / .55); --sch3: 0 36px 76px -24px rgb(0 0 0 / .6); }
+/* ---------- Kleuren die soepel overvloeien ---------- */
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #ff4f9a; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #6b5bff; }
+@property --c3 { syntax: '<color>'; inherits: true; initial-value: #ffb35c; }
+@property --c4 { syntax: '<color>'; inherits: true; initial-value: #2bd4c5; }
+@property --base { syntax: '<color>'; inherits: true; initial-value: #0b0a12; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+
+:root {
+  --fs: clamp(30px, 4.4vw, 84px);
+  --glow: 1;
+  --t: 1.8s;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Bricolage Grotesque', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  color: #fff;
+  background: #07070a;
+  -webkit-font-smoothing: antialiased;
+  transition: --c1 var(--t), --c2 var(--t), --c3 var(--t), --c4 var(--t), --base var(--t), --accent var(--t);
+  user-select: none;
+}
+body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ---------- Achtergrond ---------- */
+#bg { position: fixed; inset: 0; background: var(--base); overflow: hidden; transition: filter 1.4s ease; }
+body.paused #bg { filter: brightness(.5) saturate(.6); }
+
+.art-bg {
+  position: absolute; inset: -15%;
+  background-size: cover; background-position: center;
+  filter: blur(80px) saturate(1.7);
+  opacity: 0; transform: scale(1.1);
+  transition: opacity 2s ease;
+  animation: spin 90s linear infinite;
+}
+.art-bg.on { opacity: calc(.42 * var(--glow)); }
+
+.blob {
+  position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%;
+  mix-blend-mode: screen; opacity: calc(.75 * var(--glow));
+  will-change: transform;
+}
+.b1 { background: radial-gradient(circle, var(--c1) 0%, transparent 62%); left: -25vmax; top: -30vmax; animation: d1 26s ease-in-out infinite alternate; }
+.b2 { background: radial-gradient(circle, var(--c2) 0%, transparent 62%); right: -30vmax; top: -15vmax; animation: d2 31s ease-in-out infinite alternate; }
+.b3 { background: radial-gradient(circle, var(--c3) 0%, transparent 62%); left: 5vmax; bottom: -40vmax; animation: d3 23s ease-in-out infinite alternate; }
+.b4 { background: radial-gradient(circle, var(--c4) 0%, transparent 62%); right: -20vmax; bottom: -35vmax; animation: d4 37s ease-in-out infinite alternate; opacity: calc(.5 * var(--glow)); }
+
+@keyframes d1 { to { transform: translate(22vmax, 18vmax) scale(1.25); } }
+@keyframes d2 { to { transform: translate(-25vmax, 22vmax) scale(.85); } }
+@keyframes d3 { to { transform: translate(30vmax, -18vmax) scale(1.15); } }
+@keyframes d4 { to { transform: translate(-28vmax, -20vmax) scale(1.3); } }
+@keyframes spin { to { transform: scale(1.1) rotate(360deg); } }
+
+/* zacht "ademen" van het licht tijdens het spelen */
+body.playing .blob { animation-play-state: running; }
+body.paused .blob, body.paused .art-bg { animation-play-state: paused; }
+#bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, var(--c1), transparent 70%);
+  mix-blend-mode: soft-light; opacity: 0;
+  animation: breathe 6s ease-in-out infinite;
+}
+body.playing #bg::after { opacity: .6; }
+@keyframes breathe { 50% { transform: scale(1.15); opacity: .25; } }
+
+#vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%); }
+#grain {
+  position: absolute; inset: -50%; opacity: .07; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-4%)} 60%{transform:translate(-4%,-1%)} 80%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
+
+/* ---------- Songtekst ---------- */
+#stage { position: fixed; inset: 0; transition: opacity .8s ease; }
+#lyrics {
+  position: absolute; left: 9vw; right: 9vw; top: 0; bottom: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 68%, transparent 96%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 68%, transparent 96%);
+  transition: opacity .6s ease;
+}
+#lyrics-inner { position: absolute; left: 0; right: 0; top: 0; transition: transform .9s cubic-bezier(.22,.9,.25,1); will-change: transform; }
+
+.line {
+  font-size: var(--fs); font-weight: 800; line-height: 1.12; letter-spacing: -.025em;
+  padding: .28em 0; max-width: 18em;
+  opacity: .26; transform-origin: left center; transform: scale(.93);
+  filter: blur(var(--b, 0px));
+  transition: opacity .7s ease, transform .7s cubic-bezier(.22,.9,.25,1), filter .7s ease;
+  cursor: pointer; text-wrap: balance;
+}
+.line:hover { opacity: .55; }
+.line.active { opacity: 1; transform: scale(1); filter: none; }
+.line.past { opacity: .18; }
+
+.w {
+  display: inline; white-space: pre-wrap;
+  transition: text-shadow .4s ease;
+}
+.line.active .w {
+  background: linear-gradient(90deg, #fff calc(var(--p, 0) * 1%), rgba(255,255,255,.32) calc(var(--p, 0) * 1% + .01%));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.line.active .w.on { text-shadow: 0 0 .5em color-mix(in srgb, var(--accent) 65%, transparent); }
+
+.line.gap { display: flex; gap: .35em; padding: .45em 0; font-size: calc(var(--fs) * .55); }
+.line.gap .dot { width: .55em; height: .55em; border-radius: 50%; background: #fff; opacity: .25; transform: scale(.7); transition: opacity .25s, transform .25s; }
+.line.gap.active .dot { animation: dotpulse 1.6s ease-in-out infinite; }
+.line.gap .dot.on { opacity: 1; transform: scale(1); }
+@keyframes dotpulse { 50% { transform: scale(1.15); } }
+
+.line.plain { cursor: default; opacity: .8; transform: none; filter: none; font-size: calc(var(--fs) * .62); }
+
+body.swap #lyrics { opacity: 0; }
+
+#no-lyrics {
+  position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 8vw 8vh;
+}
+body.mode-art #no-lyrics { display: flex; }
+body.mode-art #lyrics { display: none; }
+#big-art { width: min(42vmin, 460px); aspect-ratio: 1; border-radius: 20px; object-fit: cover; box-shadow: var(--sch3), 0 0 0 1px rgba(255,255,255,.08); margin-bottom: 4vh; animation: float 7s ease-in-out infinite; }
+#big-title { font-size: clamp(30px, 3.8vw, 60px); font-weight: 800; letter-spacing: -.02em; }
+#big-artist { font-size: clamp(18px, 1.8vw, 30px); opacity: .7; font-weight: 600; margin-top: .3em; }
+#big-note { font-size: 15px; opacity: .45; margin-top: 2.2vh; font-weight: 500; }
+@keyframes float { 50% { transform: translateY(-10px) rotate(-.6deg); } }
+
+/* ---------- Niets aan het spelen ---------- */
+#idle { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+body.mode-idle #idle { display: flex; }
+body.mode-idle #stage, body.mode-idle #bar { display: none; }
+#clock { font-size: clamp(80px, 17vw, 300px); font-weight: 700; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; opacity: .92; }
+#idle-text { font-size: clamp(17px, 1.5vw, 22px); opacity: .55; font-weight: 500; margin-top: 2vh; }
+
+/* ---------- Onderbalk ---------- */
+#bar {
+  position: fixed; left: 3.2vw; bottom: 3.6vh; display: flex; align-items: center; gap: 16px;
+  padding: 10px 14px 10px 10px; border-radius: 20px;
+  transition: background .5s, box-shadow .5s, opacity .6s;
+}
+body.show-ui #bar { background: rgba(0,0,0,.22); box-shadow: 0 0 0 1px rgba(255,255,255,.08), var(--sch2); backdrop-filter: blur(20px); }
+#art { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; box-shadow: var(--sch1); background: rgba(255,255,255,.08); }
+#meta { width: 280px; }
+#title { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#artist { font-size: 14px; opacity: .65; font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#progress { height: 4px; border-radius: 5px; background: rgba(255,255,255,.18); margin-top: 10px; overflow: hidden; cursor: pointer; }
+#progress-fill { height: 100%; width: 0; background: #fff; border-radius: 5px; box-shadow: 0 0 12px var(--accent); }
+#times { display: flex; justify-content: space-between; font-size: 12px; opacity: 0; margin-top: 4px; font-variant-numeric: tabular-nums; transition: opacity .4s; }
+#controls { display: flex; gap: 4px; max-width: 0; overflow: hidden; opacity: 0; transition: max-width .5s ease, opacity .4s; }
+body.show-ui #controls { max-width: 200px; opacity: 1; }
+body.show-ui #times { opacity: .6; }
+#controls button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: background .2s, transform .15s; }
+#controls button:hover { background: rgba(255,255,255,.14); }
+#controls button:active { transform: scale(.9); }
+#controls svg { width: 22px; height: 22px; fill: #fff; }
+#btn-play { background: #fff !important; }
+#btn-play svg { fill: #000; }
+#ico-pause { display: none; }
+body.playing #ico-pause { display: block; }
+body.playing #ico-play { display: none; }
+
+/* ---------- Knoppen rechtsboven ---------- */
+#tools { position: fixed; top: 3vh; right: 2.6vw; display: flex; gap: 6px; opacity: 0; transform: translateY(-8px); transition: opacity .4s, transform .4s; }
+body.show-ui #tools { opacity: 1; transform: none; }
+#tools button { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(0,0,0,.25); backdrop-filter: blur(16px); box-shadow: 0 0 0 1px rgba(255,255,255,.08); transition: background .2s; }
+#tools button:hover { background: rgba(255,255,255,.16); }
+#tools svg { width: 20px; height: 20px; fill: #fff; }
+#btn-lamp.on { background: #fff; }
+#btn-lamp.on svg { fill: #000; }
+
+/* ---------- Lampmodus: alleen licht ---------- */
+body.lamp #stage, body.lamp #bar, body.lamp #idle { opacity: 0; pointer-events: none; }
+body.lamp #vignette { opacity: .3; }
+body.lamp .blob { opacity: calc(1 * var(--glow)); }
+body.lamp .art-bg.on { opacity: calc(.7 * var(--glow)); }
+body.lamp #bg { filter: brightness(1.25) saturate(1.3); }
+body.lamp.paused #bg { filter: brightness(.8) saturate(1); }
+
+/* ---------- Melding ---------- */
+#toast { position: fixed; top: 4vh; left: 50%; transform: translate(-50%, -20px); padding: 10px 18px; border-radius: 999px; background: rgba(0,0,0,.45); backdrop-filter: blur(16px); font-weight: 600; font-size: 14px; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Panelen ---------- */
+.panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(5,5,10,.45); backdrop-filter: blur(24px); z-index: 10; overflow-y: auto; }
+.panel.on { display: flex; }
+.card { width: min(600px, 100%); padding: 36px 38px; border-radius: 26px; background: rgba(20,18,30,.6); box-shadow: 0 0 0 1px rgba(255,255,255,.1), var(--sch3); user-select: text; }
+.logo-dot { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe2b0, var(--c1) 55%, var(--c2)); box-shadow: 0 0 60px var(--c1); margin-bottom: 18px; animation: float 5s ease-in-out infinite; }
+h1 { font-size: 38px; letter-spacing: -.03em; font-weight: 800; }
+h2 { font-size: 25px; letter-spacing: -.02em; font-weight: 800; margin-bottom: 18px; }
+.lead { opacity: .75; font-size: 17px; margin: 6px 0 22px; line-height: 1.45; }
+.step-intro { font-weight: 600; margin-bottom: 10px; }
+ol { padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; font-size: 15px; opacity: .9; margin-bottom: 24px; }
+a { color: #fff; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 3px; }
+.copy-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+code { font-family: Consolas, ui-monospace, monospace; font-size: 14px; background: rgba(255,255,255,.1); padding: 6px 10px; border-radius: 8px; }
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; opacity: .8; }
+input:not([type=range]) { width: 100%; font: 500 16px Consolas, ui-monospace, monospace; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 13px 14px; outline: none; margin-bottom: 14px; }
+input:focus { border-color: rgba(255,255,255,.4); }
+button.primary, button.ghost { display: block; width: 100%; padding: 14px; border-radius: 16px; font-weight: 700; font-size: 16px; margin-top: 8px; transition: transform .15s, background .2s; }
+button.primary { background: #fff; color: #000; }
+button.primary:hover { transform: translateY(-1px); }
+button.ghost { background: rgba(255,255,255,.08); }
+button.ghost:hover { background: rgba(255,255,255,.14); }
+button.small { padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.12); font-weight: 600; font-size: 13px; }
+.error { color: #ffb1b1; font-size: 14px; margin-top: 12px; min-height: 1em; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-weight: 600; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+#off-val { width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 180px; accent-color: #fff; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 13px; opacity: .7; margin: 18px 0 14px; }
+kbd { font: 600 12px Consolas, monospace; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,.14); }
+
+body.booting #bar, body.booting #tools, body.booting #stage { opacity: 0; }

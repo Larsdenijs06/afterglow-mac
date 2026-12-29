@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Muziekuitdaging</title>
+<style>
+/* Een spelronde om door te sturen. Deze pagina staat op zichzelf: alle vragen zitten in de link of in het bestand, er gaat niets naar een server. */
+:root { --pop: #f2b34c; --bg: #17131f; } * { box-sizing: border-box; } html, body { margin: 0; min-height: 100%; background: var(--bg); color: #fff; font: 500 17px/1.45 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+main { min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 18px; padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); text-align: center; }
+h1 { margin: 0; font-size: clamp(34px, 7vw, 60px); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; } h2 { margin: 0; font-size: clamp(22px, 4.6vw, 32px); line-height: 1.15; } p { margin: 0; max-width: 44ch; } .zacht { opacity: .78; }
+button { min-height: 50px; padding: 10px 22px; border: 0; border-radius: 16px; background: rgb(255 255 255 / .13); color: #fff; font: 600 17px/1.25 inherit; font-family: inherit; cursor: pointer; } button:hover { background: rgb(255 255 255 / .22); } button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } button.vol { background: var(--pop); color: #17131f; border-radius: 99px; padding: 10px 30px; }
+.kop { width: min(100%, 560px); display: flex; justify-content: space-between; font-weight: 700; font-variant-numeric: tabular-nums; } .tijd { width: min(100%, 560px); height: 6px; border-radius: 3px; background: rgb(255 255 255 / .16); overflow: hidden; } .tijd i { display: block; height: 100%; background: var(--pop); transform-origin: left; }
+canvas { width: min(300px, 62vw, 40vh); aspect-ratio: 1; border-radius: 12px; background: #000; } .vier { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 560px); } .twee { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(100%, 560px); } .twee button { padding: 10px; display: grid; gap: 8px; align-content: start; } .twee img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
+button.goed { background: #2f9e62 !important; color: #fff; } button.mis { background: #b8433c !important; color: #fff; } button:disabled { cursor: default; opacity: 1; }
+.stand { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 440px); } .stand div { padding: 16px; border-radius: 16px; background: rgb(255 255 255 / .09); } .stand b { display: block; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; } .stand .wint { background: var(--pop); color: #17131f; }
+ol { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; } li { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: rgb(255 255 255 / .13); } li.goed { background: #2f9e62; } li.mis { background: #b8433c; } .acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 420px) { .vier { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main aria-live="polite"></main>
+<script>
+'use strict';
+/*DATA*/
+(() => {
+  const m = document.querySelector('main'), T = 15000, slaap = (ms) => new Promise((r) => setTimeout(r, ms)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const lees = (h) => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch { return null; } };
+  /* alleen hoezen van Spotify (40 tekens) of Deezer (32), nooit een los adres uit de link */
+  const hoes = (x) => (/^[0-9a-f]{40}$/.test(x) ? 'https://i.scdn.co/image/' + x : /^[0-9a-f]{32}$/.test(x) ? `https://cdn-images.dzcdn.net/images/cover/${x}/500x500-000000-80-0-0.jpg` : /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : '');
+  const d = window.UITDAGING || lees(location.hash.slice(1)); if (!d || !Array.isArray(d.v) || !d.v.length) { m.innerHTML = '<h1>Deze uitdaging is niet compleet</h1><p>Vraag of je vriend hem nog een keer stuurt.</p>'; return; }
+  if (/^#[0-9a-f]{6}$/i.test(d.k)) document.documentElement.style.setProperty('--pop', d.k);
+  const inApp = d.zelf && parent !== window, van = d.n || 'Je vriend'; const beeld = d.v.map((v) => (v.o || v.h).map((o) => { const u = hoes(v.o ? v.b : o[1]), i = new Image(); i.src = u; return i; }));
+  if (inApp) speel(); else { m.innerHTML = `<h1>${esc(van)} daagt je uit</h1><p>${d.v.length} vragen over de platen van ${esc(van)}. Hoe sneller je het weet, hoe meer punten.</p><p><b>De score om te verslaan: ${+d.s || 0}</b></p><button class="vol">Begin</button>`; m.querySelector('button').onclick = speel; }
+
+  async function speel() {
+    let score = 0; const per = [];
+    for (let r = 0; r < d.v.length; r++) {
+      const v = d.v[r], hoesje = !!v.o; m.innerHTML = `<div class="kop"><span>Vraag ${r + 1} van ${d.v.length}</span><span>${score}</span></div><div class="tijd"><i></i></div><h2>${hoesje ? 'Van wie is deze plaat?' : 'Welke is ouder?'}</h2>${hoesje ? `<canvas width="300" height="300" role="img" aria-label="Een platenhoes die langzaam scherp wordt"></canvas><div class="vier">${v.o.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>` : `<div class="twee">${v.h.map((o, i) => `<button data-i="${i}"><img src="${esc(hoes(o[1]))}" alt=""><span>${esc(o[0])}</span></button>`).join('')}</div>`}`;
+      const c = m.querySelector('canvas'), x = c?.getContext('2d'), im = beeld[r][0], teken = (n) => { if (!x || !im.complete || !im.naturalWidth) return; x.imageSmoothingEnabled = false; const k = document.createElement('canvas'); k.width = k.height = n; const kx = k.getContext('2d'); kx.drawImage(im, 0, 0, n, n); x.drawImage(k, 0, 0, 300, 300); };
+      const bar = m.querySelector('.tijd i'); let t0 = performance.now(); if (hoesje) { await Promise.race([im.decode().catch(() => {}), slaap(4000)]); t0 = performance.now(); }
+      const [keus, rest] = await new Promise((ok) => { let af = false; const klaar = (i) => { if (af) return; af = true; removeEventListener('keydown', toets); ok([i, Math.max(0, 1 - (performance.now() - t0) / T)]); }, toets = (e) => { const i = +e.key - 1; if (i >= 0 && i < (v.o || v.h).length) klaar(i); }; addEventListener('keydown', toets); m.querySelectorAll('button').forEach((b) => { b.onclick = () => klaar(+b.dataset.i); }); (function loop() { if (af) return; const f = (performance.now() - t0) / T; bar.style.transform = `scaleX(${Math.max(0, 1 - f)})`; teken([5, 7, 10, 14, 20, 30, 48, 80][Math.min(7, Math.floor(f * 8))]); if (f >= 1) klaar(-1); else setTimeout(loop, 60); })(); });
+      const goed = keus === v.g, p = goed ? 100 + Math.round(rest * 90) * 10 : 0; score += p; per.push(goed ? 1 : 0); teken(300);
+      m.querySelectorAll('button').forEach((b) => { b.disabled = true; const i = +b.dataset.i; if (i === v.g) b.classList.add('goed'); else if (i === keus) b.classList.add('mis'); if (!hoesje) b.querySelector('span').textContent += `, ${v.h[i][2]}`; }); m.querySelector('.kop span:last-child').textContent = goed ? `+${p}` : score; await slaap(goed ? 1100 : 2100);
+    }
+    if (inApp) return parent.postMessage({ uitdaging: { s: score, p: per } }, location.origin);
+    const zij = +d.s || 0, w = score > zij, lijst = (p) => `<ol>${p.map((g, i) => `<li class="${g ? 'goed' : 'mis'}" title="Vraag ${i + 1}: ${g ? 'goed' : 'fout'}">${g ? '✓' : '×'}</li>`).join('')}</ol>`;
+    m.innerHTML = `<h1>${w ? 'Jij wint' : score === zij ? 'Gelijkspel' : `${esc(van)} wint`}</h1><div class="stand"><div class="${w ? 'wint' : ''}">Jij<b>${score}</b></div><div class="${score < zij ? 'wint' : ''}">${esc(van)}<b>${zij}</b></div></div>${lijst(per)}<div class="acts"><button class="vol" data-stuur>Stuur je score</button><button data-weer>Nog een keer</button></div><p class="zacht" data-zeg></p>`;
+    m.querySelector('[data-weer]').onclick = speel; m.querySelector('[data-stuur]').onclick = async () => { const t = w ? `Ik had ${score} punten bij jouw muziekuitdaging. Jij had er ${zij}, dus ik win.` : `Ik had ${score} punten bij jouw muziekuitdaging. Jouw ${zij} was te sterk.`; try { if (navigator.share) return await navigator.share({ text: t }); await navigator.clipboard.writeText(t); m.querySelector('[data-zeg]').textContent = 'Gekopieerd. Plak het in een bericht.'; } catch { m.querySelector('[data-zeg]').textContent = t; } };
+  }
+})();
+</script>
+</body>
+</html>

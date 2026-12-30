@@ -1,0 +1,45 @@
+/* Haalt uit een foto van je kast: waar het blad begint, de kleur van muur, hout en lamp, en waar alles staat.
+   Alles gebeurt op dit apparaat; de foto gaat nergens heen. */
+const med = (l) => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] || 0; };
+export const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const a = Math.max(r, g, b), i = Math.min(r, g, b), l = (a + i) / 2, d = a - i; return [d ? (a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+const terug = ([h, s, l]) => { const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
+const klem = (x, a, b) => Math.max(a, Math.min(b, x)), licht = (c) => (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) / 255, ver = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export async function laadFoto(bestand) { // verkleind, rechtop gezet en zonder de plaatsgegevens die een telefoon in de foto stopt
+  const u = URL.createObjectURL(bestand); try { const im = new Image(); im.src = u; await im.decode(); const f = Math.min(1, 1100 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * f)); c.height = Math.max(1, Math.round(im.naturalHeight * f)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(u); }
+}
+export function meetFoto(c) {
+  const W = 120, H = Math.max(40, Math.round(W * c.height / c.width)), k = document.createElement('canvas'); k.width = W; k.height = H; const x = k.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, px = (a, b) => { const i = (klem(b | 0, 0, H - 1) * W + klem(a | 0, 0, W - 1)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  const vlak = (u, v, r = 0.03) => { const l = [], q = Math.max(1, Math.round(r * W)); for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) l.push(px(u * W + a, v * H + b)); return [0, 1, 2].map((i) => med(l.map((p) => p[i]))); };
+  /* de achterrand van het blad: de rij waar over de hele breedte de meeste kolommen tegelijk van kleur veranderen */
+  let lijn = 0.55, best = 0; for (let y = Math.round(H * 0.22); y < H * 0.85; y++) { const v = []; for (let a = 2; a < W - 2; a += 2) { const g = (n) => [0, 1, 2].map((i) => (px(a, n)[i] + px(a, n + Math.sign(n - y || 1))[i]) / 2); v.push(Math.min(120, ver(g(y - 2), g(y + 2)))); } const s = v.reduce((p, q) => p + q, 0) / v.length * 0.4 + med(v) * (1 - Math.abs(y / H - 0.55) * 0.5); if (s > best) { best = s; lijn = y / H; } }
+  /* de lamp: de helderste plek, als die er echt uitspringt */
+  const alle = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) alle.push(licht(px(a, b))); const gem = alle.reduce((p, q) => p + q, 0) / alle.length, top = [...alle].sort((p, q) => q - p)[Math.round(alle.length * 0.004)], grens = Math.max(0.72, top - 0.1); let n = 0, sx = 0, sy = 0, sxx = 0; for (let i = 0; i < alle.length; i++) if (alle[i] >= grens) { const a = i % W; n++; sx += a; sy += i / W | 0; sxx += a * a; }
+  const breed = n ? Math.sqrt(Math.max(0, sxx / n - (sx / n) ** 2)) / W : 1, lampAan = n > 2 && n < alle.length * 0.09 && breed < 0.14 && top - gem > 0.28, lamp = lampAan ? [sx / n / W, sy / n / H] : [0.82, klem(lijn - 0.1, 0.05, 0.9)];
+  /* de muur: een rustig vlak boven het blad. Het blad: een rustig vlak eronder */
+  const rustig = (v0, v1) => { let b = null; for (let v = v0; v <= v1; v += 0.035) for (let u = 0.06; u < 0.96; u += 0.045) { if (lampAan && Math.hypot(u - lamp[0], v - lamp[1]) < 0.16) continue; const m = vlak(u, v, 0.02), o = [[-0.045, 0], [0.045, 0], [0, -0.03], [0, 0.03]].reduce((s, [p, q]) => s + ver(m, vlak(u + p, klem(v + q, 0, 1), 0.012)), 0); if (!b || o < b.o) b = { o, p: [u, v] }; } return b?.p; };
+  const muur = rustig(Math.max(0.04, lijn - 0.4), lijn - 0.06) || [0.5, lijn / 2], hout = rustig(lijn + 0.05, Math.min(0.96, lijn + 0.26)) || [0.5, klem(lijn + 0.12, 0, 0.98)];
+  /* de draaitafel: het stuk rond de rand van het blad dat het minst op muur en hout lijkt */
+  const mk = vlak(...muur), hk = vlak(...hout), kol = []; for (let a = 0; a < W; a++) { let s = 0, m = 0; for (let y = lijn - 0.13; y < lijn + 0.1; y += 0.02) { const p = px(a, y * H); if (licht(p) < grens) s += Math.min(90, y < lijn ? ver(p, mk) : Math.min(ver(p, hk), ver(p, mk) * 0.8)); m++; } kol.push(s / m); }
+  const br = Math.round(W * 0.26); let sp = 0.5, bs = -1; for (let a = Math.round(W * 0.04); a + br < W * 0.96; a++) { const mid = (a + br / 2) / W; if (lampAan && Math.abs(mid - lamp[0]) < 0.2) continue; const s = kol.slice(a, a + br).reduce((p, q) => p + q, 0) / br * (1 - Math.abs(mid - 0.5) * 0.9); if (s > bs) { bs = s; sp = (a + br / 2) / W; } }
+  const speler = [sp, klem(lijn + 0.03, 0, 1)], hoes = [sp > 0.52 ? klem(sp - 0.34, 0.08, 0.9) : klem(sp + 0.34, 0.1, 0.92), klem(lijn - 0.09, 0, 1)]; if (lampAan && Math.abs(hoes[0] - lamp[0]) < 0.17) hoes[0] = klem(sp + (hoes[0] > sp ? -0.34 : 0.34), 0.08, 0.92);
+  /* de hoes: een vlak boven de rand dat het meest van de muur ernaast verschilt, los van de draaitafel en de lamp */
+  let hs = 24; const hb = Math.round(W * 0.15); for (let a = 2; a + hb < W - 2; a++) { const mid = (a + hb / 2) / W; if (Math.abs(mid - sp) < 0.2 || (lampAan && Math.abs(mid - lamp[0]) < 0.2)) continue; let s = 0, m = 0; for (let y = Math.max(0.03, lijn - 0.22); y < lijn - 0.04; y += 0.02) for (let q = a; q < a + hb; q += 2) { s += Math.min(110, ver(px(q, y * H), mk)); m++; } if (s / m > hs) { hs = s / m; hoes[0] = mid; } }
+  return { lijn, punten: { muur, hout, speler, lamp, hoes }, heb: { lamp: lampAan, hoes: true }, gem, kleur: (p, r) => vlak(p[0], p[1], r), zeker: best > 26 };
+}
+/* van metingen naar keuzes voor de kast */
+export function maakKeus(m) {
+  const { punten: p, heb, kleur } = m, w = hsl(kleur(p.muur)), h = hsl(kleur(p.hout)), t = kleur(p.speler, 0.035), th = hsl(t), warm = (x) => x < 62 || x > 340;
+  /* een foto bij avondlicht is donkerder dan de verf zelf: haal er iets van de schaduw af */
+  const oranje = heb.lamp && m.gem < 0.4 && warm(w[0]) && w[1] > 0.4, muur = hex(terug([w[0], Math.min(oranje ? 0.4 : 0.62, w[1]), klem(w[2] * (oranje ? 1.4 : m.gem < 0.35 ? 1.25 : 1.04), 0.13, 0.9)])), hout = hex(terug([h[0], Math.min(0.8, h[1] * 1.05), klem(h[2] * (m.gem < 0.35 ? 1.9 : 1), 0.06, 0.9)])), glad = h[1] < 0.13 || !warm(h[0]);
+  const direct = th[2] < 0.25 && (th[1] < 0.42 || th[2] < 0.17), uit = { muur, hout, glad, speler: direct ? 'direct' : 'riem', licht: Math.round(klem((m.gem - 0.12) * 1.25, 0.08, 0.75) * 100) / 100, hoes: heb.hoes, lampaan: heb.lamp || m.gem < 0.55, beeld: 'dicht' }; if (!direct) uit.tafelhout = hex(terug([th[0], Math.min(0.75, th[1]), klem(th[2], 0.12, 0.85)]));
+  if (heb.lamp) { const lk = hsl(kleur([klem(p.lamp[0] + (p.lamp[0] > 0.5 ? -0.07 : 0.07), 0, 1), p.lamp[1]], 0.02)); uit.lampkleur = hex(terug([warm(lk[0]) && lk[1] > 0.12 ? klem(lk[0] > 340 ? 12 : lk[0], 12, 38) : lk[1] > 0.3 ? lk[0] : 28, klem(lk[1] * 1.3, 0.72, 1), 0.58])); uit.lampsterk = Math.round(klem(1.25 - m.gem * 0.7, 0.55, 1.2) * 100) / 100; }
+  uit.lamp = heb.lamp || heb.lampzelf ? 'donut' : 'geen'; if (uit.lamp === 'geen') uit.licht = Math.max(0.3, uit.licht);
+  /* de volgorde van links naar rechts blijft, met genoeg ruimte ertussen */
+  const X = (u) => (u - 0.5) * 8.6, breed = { hoes: 0.95, speler: 1.2, lamp: 0.72 }, wie = ['hoes', 'speler', 'lamp'].filter((n) => n === 'speler' || (n === 'lamp' ? uit.lamp !== 'geen' : heb.hoes)).map((n) => ({ n, x: X(p[n][0]) })).sort((a, b) => a.x - b.x), s = wie.findIndex((o) => o.n === 'speler');
+  wie[s].x = klem(wie[s].x, -2.1, 2.1); for (let i = s + 1; i < wie.length; i++) wie[i].x = Math.max(wie[i].x, wie[i - 1].x + breed[wie[i - 1].n] + breed[wie[i].n] + 0.15); for (let i = s - 1; i >= 0; i--) wie[i].x = Math.min(wie[i].x, wie[i + 1].x - breed[wie[i + 1].n] - breed[wie[i].n] - 0.15);
+  const links = wie[0].x - breed[wie[0].n], rechts = wie.at(-1).x + breed[wie.at(-1).n], schuif = -(links + rechts) / 2 * (rechts - links > 7 || Math.max(-links, rechts) > 4 ? 1 : 0.35), r = (v) => Math.round(v * 100) / 100; uit.plek = {}; uit.plekS = {}; wie.forEach(({ n, x }) => { uit.plek[n] = [r(x + schuif), { speler: 0.12, hoes: -0.62, lamp: -0.72 }[n]]; });
+  const sx = uit.plek.speler[0], kant = sx > 0.9 ? -1 : 1; uit.plek.stapel = [r(sx + kant * 2.45), 1.05]; const spiegel = uit.plek.hoes && uit.plek.hoes[0] > sx ? -1 : 1; uit.plekS = { hoes: [-1.05 * spiegel, -0.95], lamp: [1.3 * spiegel, -0.85] }; return uit;
+}

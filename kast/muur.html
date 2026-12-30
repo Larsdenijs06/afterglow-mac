@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Mijn kast</title><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="kast/mijnkast.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#140c08}body.los{background:#140c08 url(kast/_bureau.jpg) center/cover}.mk-titel{bottom:76px}</style></head>
+<body><div id="k"></div>
+<script type="module">
+/* De kast op het bureaublad: luistert naar het hoofdvenster en doet zelf niets met Spotify. */
+import { MijnKast } from './mijnkast.js';
+const lees = (k) => { try { return JSON.parse(localStorage.getItem('ag_' + k)); } catch { return null; } }; let d = { on: false, stapel: [] }; const host = window.chrome?.webview;
+const kast = new MijnKast(document.getElementById('k'), { taal: 'nl', kind: 'muur', lees, bewaar() {}, eigenStapel: true, stapel: () => d.stapel || [], nu: () => ({ ...d, voort: d.duur ? (d.pos + (d.speelt ? Date.now() - d.op : 0)) / d.duur : 0 }), doe() {}, open() {}, zuinig: true });
+const los = () => document.body.classList.toggle('los', !!kast.k.los); los(); addEventListener('storage', (e) => { if (e.key === 'ag_mijnkast') { const k = lees('mijnkast'); if (k) { kast.volg(k); los(); } } });
+host?.addEventListener('message', (e) => { const m = e.data; if (m?.t === 'muurdata') d = m; if (m?.t === 'rust') kast.d3.rust = m.on; }); host?.postMessage({ t: 'klaar' }); window.KAST = kast; window.DATA = (x) => { d = x; };
+</script></body></html>

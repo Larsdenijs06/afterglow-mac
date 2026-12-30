@@ -307,7 +307,7 @@
 
   /* platenkast: alle hoezen, met de plaat die je aanwijst groot ernaast */
   const SHELF = { albums: 'Albums', singles: 'Singles', playlists: 'Playlists', artiesten: 'Artiesten' };
-  const shelfTabs = (tab) => `<div class="tabs">${Object.entries(SHELF).map(([k, v]) => `<a href="#/kast/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}<a href="#/liked">Hartjes</a>${window.VORM ? `<a href="#/lps" class="${tab === 'lps' ? 'on' : ''}">Echte lp’s</a>` : ''}<a href="#/kast/gerate" class="${tab === 'gerate' ? 'on' : ''} los">Beoordeeld</a><a href="#/tier" class="${tab === 'tier' ? 'on' : ''}">Tierlist</a><a href="#/dagboek">Dagboek</a></div>`;
+  const shelfTabs = (tab) => `<div class="tabs">${Object.entries(SHELF).map(([k, v]) => `<a href="#/kast/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}<a href="#/liked">Hartjes</a><a href="#/mijnkast">In 3D</a>${window.VORM ? `<a href="#/lps" class="${tab === 'lps' ? 'on' : ''}">Echte lp’s</a>` : ''}<a href="#/kast/gerate" class="${tab === 'gerate' ? 'on' : ''} los">Beoordeeld</a><a href="#/tier" class="${tab === 'tier' ? 'on' : ''}">Tierlist</a><a href="#/dagboek">Dagboek</a></div>`;
   async function pageShelf(later, tab = 'albums') {
     if (tab === 'gerate' && window.RATED) return RATED(later, shelfTabs(tab)); const T = SHELF; if (!T[tab]) tab = 'albums';
     let items;

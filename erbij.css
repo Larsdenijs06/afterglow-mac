@@ -39,3 +39,9 @@ body.mini-mode #tiny:is([data-stand=plaat], [data-stand=knoppen]) { grid-templat
 #tiny[data-stand=plaat] .ty { position: absolute; inset: 0; padding: 0; display: grid; place-content: center; opacity: 0; transition: opacity .2s; background: color-mix(in srgb, var(--paper) 72%, transparent); } #tiny[data-stand=plaat]:is(:hover, :focus-within) .ty { opacity: 1; } #tiny[data-stand=plaat] :is(b, i, p, [data-k=like], .ty-f) { display: none; } #tiny[data-stand=plaat] .ty-b { margin: 0; flex-wrap: wrap; justify-content: center; width: 130px; } #tiny[data-stand=plaat] [data-stand] { margin: 0; }
 #tiny[data-stand=knoppen] .ty { padding: 0 12px 10px; text-align: center; } #tiny[data-stand=knoppen] p { display: none; } #tiny[data-stand=knoppen] .ty-b { margin: auto 0 0; justify-content: center; gap: 0; } #tiny[data-stand=knoppen] .ty-b button { width: 32px; } #tiny[data-stand=knoppen] [data-stand] { margin: 0; }
 #tiny[data-stand=tekst] .ty { padding: 0 8px 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } #tiny[data-stand=tekst] :is(b, i) { display: none; } #tiny[data-stand=tekst] p { margin: 0; font-size: 18px; line-height: 1.2; } #tiny[data-stand=tekst] p:empty::after { content: '♪'; opacity: .5; } #tiny[data-stand=tekst] .ty-b { margin: 0; opacity: 0; transition: opacity .2s; } #tiny[data-stand=tekst]:is(:hover, :focus-within) .ty-b { opacity: 1; } #tiny[data-stand=tekst]:not(:hover, :focus-within) .ty { grid-template-columns: minmax(0, 1fr) 0; } #tiny[data-stand=tekst]:not(:hover, :focus-within) .ty-b { overflow: hidden; width: 0; }
+
+/* ---------- Mijn kast ---------- */
+#mijnkast{z-index:300}
+body.kast-open :is(#bg,#stage,#idle,#bar,#tools,#lib,#mini){visibility:hidden!important}
+body.mini-mode #mijnkast{display:none}
+#mijnkast button{box-shadow:none;letter-spacing:0;text-transform:none}

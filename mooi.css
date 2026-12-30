@@ -233,3 +233,13 @@ body.view-plaat .line.past:not(.weg) .w { color: var(--pop); }
 .qz-lijst em { font-style: normal; font-weight: 700; } .qz-lijst .no em { opacity: .5; }
 @media (max-width: 700px) { .slogo-v { width: 68px; height: 68px; border-radius: 20px; } .slogo-v .slogo { width: 56px; height: 56px; } }
 .telefoon .sp-h { aspect-ratio: 1; margin: 0; border-radius: 20px; } .telefoon .sp-h .slogo { width: 88%; height: 88%; }
+/* Kies voor mij: de keuzelijst tekenen we zelf. Een Mac maakt hem anders even groot als de letters van de zin */
+@supports (appearance: base-select) {
+  #lib .kies select, #lib .kies select::picker(select) { appearance: base-select; }
+  #lib .kies select { min-height: 0; min-width: 0; display: inline-block; }
+  #lib .kies select::picker-icon { display: none; }
+  #lib .kies select::picker(select) { box-sizing: border-box; min-width: 200px; max-height: min(400px, 60vh); margin: 8px 0; padding: 6px; overflow-y: auto; scrollbar-width: thin; border: 0; border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgb(0 0 0 / .4); }
+  #lib .kies option { display: flex; align-items: center; gap: 10px; min-height: 0; padding: 8px 14px 8px 10px; border-radius: 12px; font: 500 16px/1.25 'Instrument Sans', 'Segoe UI', sans-serif; font-stretch: 100%; letter-spacing: 0; background: none; color: inherit; cursor: pointer; }
+  #lib .kies option:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 14%, transparent); outline: 0; }
+  #lib .kies option::checkmark { font-size: 14px; }
+}

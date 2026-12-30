@@ -87,6 +87,7 @@
       const r = await api('GET', path);
       if (old && (r.status === 429 || r.status >= 500)) return old.j;
       if (r.status === 429) { const h = await fromHearts(path); if (h) { setTimeout(() => cache.delete(path), 60000); return h; } }
+      const plaat = !r.ok && /^\/albums\/(\w+)$/.exec(path)?.[1], uit = plaat && await window.TIP?.reserve(plaat); if (uit) { setTimeout(() => cache.delete(path), 60000); return uit; }
       if (r.status === 403) { $('rescope')?.classList.add('on'); throw new Error('403'); }
       if (!r.ok) throw new Error(String(r.status));
       const j = r.status === 204 ? null : await r.json(); if (store1 && j) disk.write(path, j);

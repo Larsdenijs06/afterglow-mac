@@ -55,13 +55,38 @@
   let eerste = null; const list = () => (eerste ??= meer(16).then((l) => { if (!l.length) eerste = null; return l; }));
 
   /* van een gevonden plaat naar dezelfde plaat in Spotify */
-  const echtMemo = new Map();
+  // Eerst Spotify's zoekfunctie, op drie manieren. Weet die het niet of ligt hij eruit, dan kent MusicBrainz vaak de goede link. Wat gevonden is, blijft bewaard.
+  const echtMemo = new Map(Object.entries(store.get('echtPlaat', {}))), nz = (s) => String(s || '').replace(/[Яя]/g, 'r').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/^the /, '').replace(/[^\p{L}\p{N}]+/gu, '');
+  const kaalP = (s) => String(s || '').replace(/\s*[([].*$/, '').replace(/\s+-\s+.*(remaster|edition|version|anniversary).*$/i, '').trim() || String(s || ''), zelfde = (x, y) => { x = nz(x); y = nz(y); return !!x && !!y && (x === y || (Math.min(x.length, y.length) > 3 && (x.startsWith(y) || y.startsWith(x)))); };
+  const onthoud = (k, f) => {
+    const m = { id: f.id, uri: f.uri || 'spotify:album:' + f.id, name: f.name, album_type: f.album_type || 'album', release_date: f.release_date || '', artists: (f.artists || []).map((x) => ({ id: x.id, name: x.name })), images: (f.images || []).slice(0, 2) };
+    echtMemo.delete(k); echtMemo.set(k, m); while (echtMemo.size > 400) echtMemo.delete(echtMemo.keys().next().value); store.set('echtPlaat', Object.fromEntries(echtMemo)); return m;
+  };
+  async function viaMB(a, wie, kaal) {
+    const z = (await MB.vraag(`release-group?limit=5&query=${encodeURIComponent(`releasegroup:"${kaal.replace(/["\\]/g, ' ')}" AND artist:"${wie.replace(/[Яя]/g, 'r').replace(/["\\]/g, ' ')}"`)}`, { eerst: true }))['release-groups'] || [];
+    const g = z.filter((x) => nz(kaalP(x.title)) === nz(kaal) && x['artist-credit']?.some((c) => zelfde(c.name, wie) || zelfde(c.artist?.name, wie))).sort((x, y) => (y['primary-type'] === 'Album') - (x['primary-type'] === 'Album'))[0]; if (!g) return null;
+    const l = ((await MB.vraag(`release?release-group=${g.id}&inc=url-rels&limit=100`, { eerst: true })).releases || []).flatMap((r) => (r.relations || []).map((x) => ({ r, id: /open\.spotify\.com\/album\/(\w{22})/.exec(x.url?.resource || '')?.[1] }))).filter((x) => x.id);
+    const land = (x) => ['XW', 'NL', 'XE'].includes(x.r.country), f = l.sort((x, y) => land(y) - land(x) || (x.r.disambiguation || '').length - (y.r.disambiguation || '').length || x.r.title.length - y.r.title.length)[0];
+    return f ? { id: f.id, name: a.name, artists: [{ name: wie }], images: a.images, release_date: a.release_date } : null;
+  }
+  async function zoekEcht(a) {
+    const wie = a.artists[0].name, kaal = kaalP(a.name), vraag = async (q, type) => { const j = await soft(get('/search?' + new URLSearchParams({ q, type, limit: 10 }))); return [...(j?.albums?.items || []), ...(j?.tracks?.items || []).map((t) => t?.album)].filter((x) => x?.id && x.name && (x.artists || []).some((y) => zelfde(y.name, wie))); };
+    const past = (l) => l.filter((x) => nz(kaalP(x.name)) === nz(kaal)).sort((x, y) => (y.album_type === 'album') - (x.album_type === 'album') || x.name.length - y.name.length)[0]; let l = [];
+    for (const [q, type] of [[`album:${kaal} artist:${wie}`, 'album'], [`${wie} ${kaal}`, 'album'], [`${wie} ${kaal}`, 'track,artist,album,playlist']]) { const n = await vraag(q, type), f = past(n); if (f) return f; l = [...l, ...n]; }
+    return l.find((x) => nz(x.name).startsWith(nz(kaal))) || await viaMB(a, wie, kaal).catch(() => null);
+  }
+  const echtBezig = new Map();
   async function echt(a) {
-    if (!a?.dz) return a; if (echtMemo.has(a.id)) return echtMemo.get(a.id); const wie = a.artists[0].name, kaal = a.name.replace(/\s*[([].*$/, '') || a.name, zoek = async (q) => ((await soft(get('/search?' + new URLSearchParams({ q, type: 'album', limit: 10 }))))?.albums?.items || []).filter((x) => x && x.artists?.some((y) => nrm(y.name) === nrm(wie)));
-    const past = (l) => l.filter((x) => nrm(x.name.replace(/\s*[([].*$/, '')) === nrm(kaal)).sort((x, y) => (y.album_type === 'album') - (x.album_type === 'album') || x.name.length - y.name.length)[0];
-    let l = await zoek(`album:${kaal} artist:${wie}`), f = past(l); if (!f) { l = [...l, ...await zoek(`${wie} ${kaal}`)]; f = past(l) || l.find((x) => nrm(x.name).startsWith(nrm(kaal))); }
-    if (f) { echtMemo.set(a.id, f); return f; }
-    if (window.LOKAAL) { toast('Ik zoek deze plaat voor je op in Spotify.', 4000); LOKAAL.cmd('open', 'spotify:search:' + encodeURIComponent(`${wie} ${a.name}`).replace(/[!'()*]/g, '')); } else toast(Date.now() < backoffUntil ? waitText() : 'Deze plaat staat niet op Spotify.', 5000); return null;
+    if (!a?.dz) return a; if (echtMemo.has(a.id)) return echtMemo.get(a.id);
+    if (!echtBezig.has(a.id)) echtBezig.set(a.id, zoekEcht(a).finally(() => echtBezig.delete(a.id)));
+    const f = await echtBezig.get(a.id); if (f) return onthoud(a.id, f);
+    toast(Date.now() < backoffUntil ? waitText() : `${a.name} kan ik nu niet op Spotify vinden. Probeer het zo nog eens.`, 5000); return null;
+  }
+  // geeft Spotify een gevonden plaat niet door, dan komt de tracklijst van Deezer; afspelen gaat dan via de plaat zelf
+  async function reserve(id) {
+    const [k, m] = [...echtMemo].find(([k, x]) => x.id === id && /^dz\d+$/.test(k)) || []; if (!m) return null;
+    const l = (await fetch(`/dz/album/${k.slice(2)}/tracks?limit=100`).then((r) => r.json()).catch(() => null))?.data || []; if (!l.length) return null;
+    const album = { ...m, type: 'album', total_tracks: l.length }; return { ...album, copyrights: [], tracks: { total: l.length, items: l.map((t, i) => ({ id: `lokaal-${id}-${i + 1}`, uri: `afterglow:${id}:${i + 1}`, type: 'track', name: t.title, duration_ms: t.duration * 1000, track_number: i + 1, disc_number: 1, artists: m.artists, album })) } };
   }
   const naar = async (a, n) => { n?.classList.add('zoekt'); const f = await echt(a); n?.classList.remove('zoekt'); if (f) { LIB.vlieg = n?.querySelector('img') || n; location.hash = '#/album/' + f.id; } };
 
@@ -96,7 +121,7 @@
     g.append(...wandL.map(tegel));
     LIB.pager(g, async () => { const l = await meer(12).catch(() => []); wandL.push(...l); if (!g.isConnected) return false; g.append(...l.map(tegel)); if (!wandL.length) sec.hidden = true; return l.length > 0; });
   }
-  window.TIP = { list, draw, meer, echt, wand };
+  window.TIP = { list, draw, meer, echt, reserve, zelfde, wand };
   const home0 = SMART.home; SMART.home = async (node) => { if (!node) return; const box = el('<section class="tip"><div class="tip-c"></div><div><h2>Een LP voor jou</h2><p class="tip-w">Ik zoek iets dat je nog niet kent en wel bij je past…</p></div></section>'); node.before(box); draw(box); const r = await home0(node); if (node.isConnected) wand(node); return r; };
   const say0 = window.PAL_SAY; window.PAL_SAY = (q) => { const o = say0(q); if (/tip|nieuw|ontdek|voorstel|verras/.test(q)) o.unshift({ title: 'Speel een LP die ik nog niet ken', sub: 'Slim', icon: IC.play, run: async () => { const a = await echt((await meer(1))[0]); if (!a) return toast('Even geen voorstel gevonden'); location.hash = '#/album/' + a.id; playCtx(a.uri); } }); return o; };
 })();

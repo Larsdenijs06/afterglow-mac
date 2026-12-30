@@ -91,7 +91,7 @@
   const uriMemo = new Map();
   async function echtNummer(t) {
     const k = t.k || nrm(t.name) + nrm(t.by); if (uriMemo.has(k)) return uriMemo.get(k); const naam = kaal(t.name);
-    const zoek = async (q) => ((await soft(get('/search?' + new URLSearchParams({ q, type: 'track', limit: 10 }))))?.tracks?.items || []).filter((x) => x && x.artists?.some((a) => nrm(a.name) === nrm(t.by)));
+    const zoek = async (q) => ((await soft(get('/search?' + new URLSearchParams({ q, type: 'track', limit: 10 }))))?.tracks?.items || []).filter((x) => x && x.artists?.some((a) => TIP.zelfde(a.name, t.by)));
     const past = (l) => l.filter((x) => nrm(kaal(x.name)) === nrm(naam)).sort((x, y) => Math.abs(x.duration_ms - t.duur) - Math.abs(y.duration_ms - t.duur))[0]; const f = past(await zoek(`track:${naam} artist:${t.by}`)) || past(await zoek(`${t.by} ${naam}`)); if (f) uriMemo.set(k, f); return f || null;
   }
   let speelt = 0; async function speel(l, i, n) {

@@ -94,23 +94,24 @@
   let now = null, vorig = null, terug = false, laatst = null, klaar = 0, grijp = null; // now: het album en het nummer dat nu speelt. vorig: het nummer daarvoor, dat je met een klik alsnog een plek geeft
   const doel = () => (terug ? vorig?.f : now);
   async function find(tr) {
-    const it = AG.X.item?.id === tr.id ? AG.X.item : null, al = it?.album, nm = plain(tr.name);
-    const ids = [al?.id, (AG.X.ctx || '').match(/^spotify:album:(\w+)/)?.[1]]; if (!ids[0] && !ids[1] && tr.album) ids.push((await albums()).find((x) => plain(x.n) === plain(tr.album) && plain(x.s).includes(plain(tr.artists[0] || '')))?.id);
+    const it = AG.X.item?.id === tr.id ? AG.X.item : null, al = it?.album || (tr.albumId ? { id: tr.albumId } : null), nm = plain(tr.name);
+    const ids = [al?.id, (tr.ctx || AG.X.ctx || '').match(/^spotify:album:(\w+)/)?.[1]]; if (!ids[0] && !ids[1] && tr.album) ids.push((await albums()).find((x) => plain(x.n) === plain(tr.album) && plain(x.s).includes(plain(tr.artists[0] || '')))?.id);
     for (const id of new Set(ids.filter(Boolean))) { const a = await soft(get('/albums/' + id)); if (!a?.tracks?.items) continue; const items = songsOf(id, a), k = a.tracks.items.map((t, i) => [i, t]).filter(([, t]) => t.id === tr.id || plain(t.name) === nm).sort(([, x], [, y]) => (y.id === tr.id) - (x.id === tr.id) || Math.abs(x.duration_ms - tr.duration) - Math.abs(y.duration_ms - tr.duration))[0]; if (k) return { a, items, song: items[k[0]] }; }
     return null;
   }
   const markBar = () => { const d = doel(), L = d && db[d.a.id], t = L && TI.find((x) => (L[x] || []).includes(d.song.id));
-    const rk = bar.querySelector('.r-k'), isF = !!d && L?.fav?.id === d.song.id; rk.hidden = !d; rk.classList.toggle('on', isF); rk.setAttribute('aria-pressed', isF); const v = bar.querySelector('.r-v'); v.hidden = !vorig; v.textContent = terug ? 'Terug naar dit nummer' : 'Vorige: ' + short(vorig?.tr.name || ''); v.title = terug ? 'Beoordeel weer wat er nu speelt' : 'Geef het vorige nummer alsnog een plek'; bar.classList.toggle('vorig', terug); bar.querySelector('span').textContent = terug ? 'Rate ' + short(vorig.tr.name) : 'Rate dit nummer'; bar.querySelectorAll('[data-r]').forEach((b) => { b.classList.toggle('on', b.dataset.r === t); b.setAttribute('aria-pressed', b.dataset.r === t); }); bar.querySelector('a').href = '#/tier' + (d ? '/' + d.a.id : ''); if (!grijp) stand(t && t !== 'I' ? punt(L, d.song.id, t) : 0); return t; };
+    const rk = bar.querySelector('.r-k'), isF = !!d && L?.fav?.id === d.song.id; rk.hidden = !d; rk.classList.toggle('on', isF); rk.setAttribute('aria-pressed', isF); const v = bar.querySelector('.r-v'); v.hidden = !vorig; v.textContent = terug ? 'Nu ›' : '‹ Vorige'; v.title = terug ? 'Beoordeel weer wat er nu speelt' : `Beoordeel het vorige nummer: ${vorig?.tr.name || ''}`; v.setAttribute('aria-label', v.title); bar.classList.toggle('vorig', terug); bar.querySelector('span').textContent = terug ? short(vorig.tr.name) : 'Dit nummer'; bar.querySelectorAll('[data-r]').forEach((b) => { b.classList.toggle('on', b.dataset.r === t); b.setAttribute('aria-pressed', b.dataset.r === t); }); bar.querySelector('a').href = '#/tier' + (d ? '/' + d.a.id : ''); if (!grijp) stand(t && t !== 'I' ? punt(L, d.song.id, t) : 0); return t; };
   metCijfer(!!store.get('metCijfer', false));
-  /* alleen in beeld na een klik op Rating. Gaat weg met nog een klik, een klik ernaast, Escape, kort na het beoordelen, of als je er 10 seconden niets mee doet */
-  const knop = $('btn-rate'); let weg = 0, rust = 10000;
-  const straks = () => { clearTimeout(weg); weg = setTimeout(() => (document.activeElement === vak || grijp ? straks() : toon(false)), rust); };
-  function toon(aan) { clearTimeout(weg); rust = 10000; bar.classList.toggle('open', aan); knop.classList.toggle('on', aan); knop.setAttribute('aria-expanded', aan); if (aan) straks(); else if (terug) { terug = false; markBar(); } }
+  /* alleen in beeld na een klik op Rating, en blijft dan staan. Gaat weg met nog een klik, een klik ernaast (de spelerbalk telt niet) of Escape */
+  const knop = $('btn-rate');
+  function toon(aan) { bar.classList.toggle('open', aan); knop.classList.toggle('on', aan); knop.setAttribute('aria-expanded', aan); if (!aan && terug) { terug = false; markBar(); } }
   knop.onclick = () => { toon(!bar.classList.contains('open')); knop.blur(); };
-  for (const t of ['pointermove', 'pointerdown', 'input']) bar.addEventListener(t, () => { if (t !== 'pointermove') rust = 10000; if (bar.classList.contains('open')) straks(); });
-  addEventListener('pointerdown', (e) => { if (bar.classList.contains('open') && !e.target.closest?.('#rate, #btn-rate')) toon(false); }, true);
+  addEventListener('pointerdown', (e) => { if (bar.classList.contains('open') && !e.target.closest?.('#rate, #btn-rate, #bar, #controls')) toon(false); }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('open') && e.target !== vak && e.target !== schuif) { e.preventDefault(); e.stopImmediatePropagation(); toon(false); } }, true);
-  let turn = 0; const look = async (tr) => { const me = ++turn; if (laatst && tr && laatst.id !== tr.id && !(laatst.name === tr.name && laatst.artists?.[0] === tr.artists?.[0])) { vorig = laatst.episode ? null : { tr: { ...laatst }, f: now, ctx: AG.X.ctx }; terug = false; } if (tr) laatst = tr; now = null; bar.hidden = !tr || !!tr.episode || S.demo; $('btn-rate').hidden = bar.hidden; if (bar.hidden) toon(false); markBar(); if (bar.hidden) return null; await new Promise((r) => setTimeout(r, 60)); const f = await find(tr).catch(() => null); if (me !== turn) return null; now = f; markBar(); return f; };
+  // het vorige nummer blijft bekend als Afterglow opnieuw start; is er nog niets onthouden, dan komt het uit je dagboek
+  const klein = (t, f) => t && { id: t.id, name: t.name, artists: t.artists, album: t.album, duration: t.duration, episode: t.episode, albumId: f?.a.id || t.albumId }, bewaarNr = () => store.set('rateNr', [klein(laatst, now), klein(vorig?.tr, vorig?.f)]);
+  { const dag = (x) => x?.n && { id: x.i, name: x.n, artists: (x.a || []).map((y) => y.name), album: x.al?.n, albumId: x.al?.i, duration: x.d || 0 }, log = window.SMART?.log() || [], [l, v] = store.get('rateNr', [dag(log.at(-1)), dag(log.at(-2))]); laatst = l || null; if (v) vorig = { tr: v, f: null }; }
+  let turn = 0; const look = async (tr) => { const me = ++turn; if (laatst && tr && laatst.id !== tr.id && !(laatst.name === tr.name && laatst.artists?.[0] === tr.artists?.[0])) { vorig = laatst.episode ? null : { tr: { ...laatst }, f: now }; terug = false; } if (tr) { laatst = tr; now = null; bewaarNr(); } now = null; bar.hidden = !tr || !!tr.episode || S.demo; $('btn-rate').hidden = bar.hidden; if (bar.hidden) toon(false); markBar(); if (bar.hidden) return null; await new Promise((r) => setTimeout(r, 60)); const f = await find(tr).catch(() => null); if (me !== turn) return null; now = f; bewaarNr(); markBar(); return f; };
   bar.onclick = async (e) => {
     if (e.target.closest('.r-v')) { clearTimeout(klaar); terug = !terug; markBar(); if (terug && !vorig.f) { const v = vorig; v.f = await find(v.tr).catch(() => null); markBar(); } return; }
     if (e.target.closest('.r-k')) { const d = doel(); if (d) { songsOf(d.a.id, d.a); kroon(d.a.id, d.song); } return; }
@@ -123,7 +124,6 @@
     const f = p.oud ? (p.v.f ||= await find(p.v.tr).catch(() => null)) : p.f || (S.track?.id === p.tr?.id ? await look(p.tr) : await find(p.tr).catch(() => null)); if (!f) return toast('Van deze plaat ken ik de nummers nog niet. Zet hem eens op vanuit je platenkast.', 4500);
     const L = (db[f.a.id] ??= {}); songsOf(f.a.id, f.a); const had = !c && (L[t] || []).includes(f.song.id); zet(L, f.song.id, had ? '' : t, c); save(); dispatchEvent(new Event('tiers'));
     const r = rate(f.a, f.items, L); toast(had ? `${f.song.n} staat niet meer in de tierlist` : r.g && !r.was ? graded(f.a, r.g) : `${f.song.n} ${c ? `krijgt een ${nl(c)} en staat` : 'staat'} ${t === 'I' ? 'bij interludes' : 'in ' + t}. ${r.g ? `${f.a.name}: ${nl(r.g)}` : r.left ? `Nog ${r.left} ${r.left === 1 ? 'nummer' : 'nummers'} tot het cijfer` : ''}`, 3600);
-    if (bar.classList.contains('open')) { rust = 2500; straks(); }
     if (p.oud) { clearTimeout(klaar); klaar = setTimeout(() => { terug = false; markBar(); }, 1500); }
   }
   const los = (c) => { const p = grijp || pak(); grijp = null; if (c && S.track) geef(p, VAN(c), c); else markBar(); };

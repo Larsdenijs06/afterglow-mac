@@ -66,7 +66,7 @@ body.tekst-uit:not(.show-ui) #bar { opacity: 0; pointer-events: none; }
 #rate { transition: opacity .25s, transform .25s, visibility .25s !important; }
 
 /* het vorige nummer alsnog beoordelen */
-#rate p { gap: 14px; align-items: baseline; } #rate p span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; max-width: 60%; } #rate p a { flex: none; } #rate .r-v { flex: 0 1 auto; min-width: 0; margin-left: auto; padding: 2px 0; font: inherit; color: inherit; background: none; border: 0; opacity: .75; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rate .r-v[hidden] { display: none; } #rate .r-v:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; } #rate.vorig p span { flex: 0 1 auto; }
+#rate p { gap: 10px; align-items: baseline; } #rate p span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; max-width: 60%; } #rate p a { flex: none; } #rate .r-v { flex: none; margin-left: auto; padding: 2px 0; font: inherit; color: inherit; background: none; border: 0; opacity: .75; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rate .r-v[hidden] { display: none; } #rate .r-v:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; } #rate.vorig p span { flex: 0 1 auto; }
 
 /* artiestnamen en de kop Meer van zijn klikbaar */
 .naar-a, .kop-a { color: inherit; cursor: pointer; text-decoration: none; pointer-events: auto; } .naar-a:hover, .kop-a:hover { text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: .18em; }

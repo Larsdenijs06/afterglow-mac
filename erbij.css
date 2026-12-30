@@ -45,3 +45,43 @@ body.mini-mode #tiny:is([data-stand=plaat], [data-stand=knoppen]) { grid-templat
 body.kast-open :is(#bg,#stage,#idle,#bar,#tools,#lib,#mini){visibility:hidden!important}
 body.mini-mode #mijnkast{display:none}
 #mijnkast button{box-shadow:none;letter-spacing:0;text-transform:none}
+
+/* ---------- Mijn kast op het startscherm: links het menu, in het midden de kast, rechts je muziek ---------- */
+.kb-groot span,.kast-open .kb-2d,.kast-open .kb-groot{display:none!important}
+.slv-mee{position:fixed;left:-60px;top:-60px;width:120px;height:120px;border-radius:6px;box-shadow:0 14px 34px rgb(0 0 0/.45);pointer-events:none;z-index:200}
+.kast-thuis{--zij:clamp(236px,25vw,390px)}
+.kast-thuis #mijnkast{background:#140c08;z-index:2;inset:0 calc(var(--zij) + var(--balk,10px)) 0 104px}
+html:not(.telefoon) body.kast-thuis #mijnkast .mk-boven{top:auto;bottom:108px}
+.kast-thuis #mijnkast :is(.mk-speel,[data-mk=sluit]){display:none}
+.kast-thuis #mijnkast .mk-kn:is([data-mk=wiki],[data-mk=foto],.kb-groot){width:42px;padding:0;justify-content:center}
+.kast-thuis #mijnkast .mk-kn:is([data-mk=wiki],[data-mk=foto]) span{display:none}
+.kast-thuis #mijnkast .kb-2d{padding:0 15px}
+.kast-thuis #mijnkast.mk-stil .mk-doek{cursor:auto}
+.kast-thuis #mijnkast .mk-titel{left:26px;bottom:112px;max-width:calc(100% - 330px)}
+.kast-thuis :is(#t-3d,#t-back){display:none}
+.kast-thuis #desk .slv-t{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;translate:none;transform:none;margin:8px 0 0;padding:0;color:inherit;background:none;text-align:left;font-size:12.5px;line-height:1.3;opacity:1}
+.kast-thuis #desk .slv-t :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.kast-thuis #desk .slv.nr::after{display:none}
+html:not(.telefoon) body.kast-thuis #t-kind button{padding-inline:clamp(8px,1vw,15px)!important;font-size:clamp(13px,1.1vw,15px)!important}
+html:not(.telefoon) body.kast-thuis .desk .tabs{gap:clamp(8px,1.1vw,17px)}
+html:not(.telefoon) body.kast-thuis .desk .tabs button{padding-inline:0!important;font-size:clamp(13px,1.1vw,15px)!important}
+.kast-thuis #desk .tt,.kast-thuis #desk:has(.slv) .tt-say{display:none}
+.kast-thuis #desk .tt-say{position:static;translate:none;transform:none;width:auto;grid-column:1/-1;text-align:left}
+.kast-thuis #desk .slv{display:block;padding:0;--r:0deg!important;position:relative!important;left:auto!important;top:auto!important;z-index:auto!important;width:100%;height:auto;aspect-ratio:auto;rotate:none;background:none;box-shadow:none;text-align:left;touch-action:pan-y;cursor:pointer}
+.kast-thuis #desk .slv img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.kast-thuis #desk .slv:not(.nr,.stapel)::after{content:attr(aria-label);position:static;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:7px;font-size:12.5px;font-weight:500;line-height:1.3;opacity:.85;background:none;box-shadow:none;inset:auto;width:auto;height:auto}
+html:not(.telefoon) body.kast-thuis #spines{--ink:#fff6ea;--paper:#241812;color:#fff6ea;background:#241812;box-shadow:0 0 0 12px #241812;border-radius:0}
+html:not(.telefoon) body.kast-thuis .desk .tabs.quiet{order:3;margin:0}
+html:not(.telefoon) body.kast-thuis .desk{--ink:#fff6ea;--paper:#241812;--soft:rgb(255 236 214/.12);--mute:rgb(255 246 234/.7);--pop:#f3c48c;position:relative;z-index:1;display:flex;flex-direction:column;box-sizing:border-box;width:var(--zij);height:100dvh;margin:calc(var(--boven,10px)*-1) calc(var(--rand,74px)*-1) 0 auto;padding:20px 18px 0;background:#241812;color:#fff6ea}
+html:not(.telefoon) body.kast-thuis .desk-bar{display:flex;flex-wrap:wrap;gap:10px 12px;margin:0 0 14px;flex:none}
+html:not(.telefoon) body.kast-thuis #desk{flex:1;min-height:0;height:auto;margin:0 -18px;padding:4px 18px 116px;overflow:hidden auto;overscroll-behavior:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;align-content:start;scrollbar-width:thin;scrollbar-color:rgb(255 236 214/.3) transparent}
+html:not(.telefoon) body.kast-thuis:has(#mijnkast.mk-open) #mijnkast{right:var(--balk,10px)}
+.telefoon .kast-thuis #mijnkast{inset:0 0 auto 0;height:60dvh}
+.telefoon .kast-thuis #mijnkast:is(.mk-open,:has(.mk-vel:not([hidden]))){height:100dvh;z-index:60}
+.telefoon .kast-thuis #mijnkast:not(.mk-open) .mk-doek{touch-action:pan-y}
+.telefoon .kast-thuis #mijnkast .mk-titel{left:20px;bottom:18px;max-width:calc(100% - 40px)}
+.telefoon .kast-thuis .desk{padding-top:calc(60dvh - var(--boven,0px) + 16px)}
+.telefoon .kast-thuis #desk{height:auto;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;overflow:visible}
+html:not(.telefoon) body.kast-op #lib::before{opacity:0}
+html:not(.telefoon) body.kast-op #main{scrollbar-color:rgb(255 236 214/.25) #241812}
+html:not(.telefoon) body.kast-thuis #mijnkast .mk-paneel{padding-bottom:120px}

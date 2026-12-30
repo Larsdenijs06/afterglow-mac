@@ -11,17 +11,33 @@
   const t0 = window.onTrack; window.onTrack = (t) => { t0?.(t); onthoud(); };
 
   /* ---------- openen en sluiten ---------- */
-  let kast = null, bezig = false, van = ''; const hier = () => /^#\/mijnkast\b/.test(location.hash);
+  let kast = null, bezig = false, van = '', stand = '', groot = false; const hier = () => /^#\/mijnkast\b/.test(location.hash), lib = document.getElementById('lib'), main = document.getElementById('main');
+  /* 3D op het startscherm: de kast vult het beeld, het menu blijft links en je platen, nummers en playlists staan ernaast */
+  const wil = () => !!store.get('kast3d', !!store.get('mijnkast')), begin = () => /^#?\/?$/.test(location.hash), thuis = () => wil() && !!document.getElementById('desk');
+  const zet3d = (aan) => { store.set('kast3d', aan); kijk(); main.scrollTop = 0; };
   const dicht = () => { if (van && van !== location.hash) history.back(); else location.hash = '#/'; };
-  async function open() {
-    if (kast || bezig) return; bezig = true; vak.hidden = false; document.body.classList.add('kast-open');
-    try { const { MijnKast } = await import(basis + 'mijnkast.js'); if (!hier()) return; onthoud();
-      kast = new MijnKast(vak, { taal: 'nl', lees: (k) => store.get(k), bewaar: (k, v) => store.set(k, v), nu, stapel, eigenStapel: true, doe: (a) => { window.activateAudio?.(); control({ vorige: 'prev', wissel: 'toggle', volgende: 'next' }[a]); }, open: (u) => window.open(u, '_blank', 'noopener'), dicht, plaat: () => { const i = S.track?.albumId; if (i) location.hash = '#/album/' + i; }, knoppen: true, zuinig: matchMedia('(pointer: coarse)').matches, bureau: host && { aan: () => muur.aan, zet: (on) => { muur.aan = on; stuur('muur', { on }); deel(true); }, schermen: () => muur.lijst, scherm: (id, on) => stuur('muurop', { id, on }) } });
-    } catch (e) { console.warn(e); toast('Mijn kast kon niet openen. Probeer het opnieuw.'); dicht(); } finally { bezig = false; if (!hier()) sluit(); }
+  function toon() {
+    const c = document.body.classList; c.toggle('kast-open', stand === 'vol'); c.toggle('kast-thuis', stand === 'thuis'); const plek = stand === 'thuis' ? lib : document.body; if (vak.parentNode !== plek) plek.append(vak); vak.hidden = !stand;
+    if (kast) { kast.host.dicht = stand === 'vol' ? dicht : null; if (stand !== 'vol' && !kast.q('.mk-paneel').hidden) kast.paneel(false); } schuif();
   }
-  function sluit() { kast?.weg(); kast = null; vak.hidden = true; document.body.classList.remove('kast-open'); }
-  const kijk = () => { if (hier()) open(); else { van = location.hash || '#/'; if (kast) sluit(); } }; addEventListener('hashchange', kijk); van = hier() ? '' : location.hash || '#/'; kijk();
-  setInterval(() => { if (kast) kast.d3.rust = document.body.classList.contains('mini-mode'); }, 700);
+  function schuif() { const y = stand === 'thuis' ? main.scrollTop : 0; vak.style.transform = y ? `translateY(${-y}px)` : ''; document.body.classList.toggle('kast-op', stand === 'thuis' && y < innerHeight * 0.5); if (kast) kast.d3.rust = !stand || y > innerHeight || document.body.classList.contains('mini-mode'); }
+  function meet() { const d = document.querySelector('.desk'); if (stand !== 'thuis' || !d) return; const h = d.parentNode; document.body.style.setProperty('--balk', main.offsetWidth - main.clientWidth + 'px'); d.style.setProperty('--rand', main.clientWidth - h.offsetLeft - h.offsetWidth + 'px'); d.style.setProperty('--boven', h.offsetTop + 'px'); } // zonder de schuif van de overgang mee te meten
+  main.addEventListener('scroll', schuif, { passive: true }); addEventListener('resize', meet); vak.addEventListener('wheel', (e) => { if (stand === 'thuis' && !e.target.closest('.mk-paneel, .mk-vel')) main.scrollTop += e.deltaY; }, { passive: true });
+  window.KAST3D = { boven: (x, y) => { const op = stand === 'thuis' && !!kast && document.elementFromPoint(x, y)?.closest('#mijnkast') && kast.d3.raak(x, y) === 'speler'; kast?.d3.merk(op ? 'speler' : null); return !!op; }, los: () => kast?.d3.merk(null) };
+  async function open() {
+    if (kast || bezig) return; bezig = true;
+    try { const { MijnKast } = await import(basis + 'mijnkast.js'); if (!stand) return; onthoud();
+      kast = new MijnKast(vak, { taal: 'nl', lees: (k) => store.get(k), bewaar: (k, v) => store.set(k, v), nu, stapel, eigenStapel: true, doe: (a) => { window.activateAudio?.(); control({ vorige: 'prev', wissel: 'toggle', volgende: 'next' }[a]); }, open: (u) => window.open(u, '_blank', 'noopener'), dicht, plaat: () => { const i = S.track?.albumId; if (i) location.hash = '#/album/' + i; }, knoppen: true, zuinig: matchMedia('(pointer: coarse)').matches, bureau: host && { aan: () => muur.aan, zet: (on) => { muur.aan = on; stuur('muur', { on }); deel(true); }, schermen: () => muur.lijst, scherm: (id, on) => stuur('muurop', { id, on }) }, genius: () => store.get('genius', ''), geniusZet: (s) => store.set('genius', s) });
+      const b = AG.el('<div><button class="mk-kn kb-groot" title="Volledig scherm" aria-label="Volledig scherm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="mk-kn kb-2d" title="Terug naar de gewone draaitafel">2D</button></div>'); kast.q('[data-mk=pas]').after(...b.children); vak.querySelector('.kb-groot').onclick = () => { groot = true; location.hash = '#/mijnkast'; }; vak.querySelector('.kb-2d').onclick = () => zet3d(false); toon();
+    } catch (e) { console.warn(e); toast('Mijn kast kon niet openen. Probeer het opnieuw.'); if (stand === 'vol') dicht(); else { store.set('kast3d', false); stand = ''; toon(); } } finally { bezig = false; }
+  }
+  function kijk() {
+    if (hier() && !groot) { store.set('kast3d', true); naarTafel = true; location.replace('#/'); return; } if (!hier()) { groot = false; van = location.hash || '#/'; }
+    if (naarTafel && begin()) { const t = document.getElementById('to-desk'); if (t) { naarTafel = false; t.click(); return; } if (document.getElementById('desk')) naarTafel = false; }
+    const rij = document.querySelector('.desk .tabs.quiet'); if (rij && !rij.querySelector('#t-3d')) { const b = AG.el('<button id="t-3d">3D</button>'); b.onclick = () => zet3d(true); rij.prepend(b); }
+    const n = hier() ? 'vol' : thuis() ? 'thuis' : ''; if (n !== stand) { stand = n; toon(); } if (n === 'thuis') meet(); if (n) open();
+  }
+  let naarTafel = false, straks = 0; addEventListener('hashchange', kijk); new MutationObserver(() => { straks ||= requestAnimationFrame(() => { straks = 0; kijk(); }); }).observe(document.getElementById('page'), { childList: true, subtree: true }); setTimeout(kijk); setInterval(schuif, 700);
 
   /* ---------- op het bureaublad (alleen in het Windows-programma) ---------- */
   const muur = { aan: false, lijst: [] }; let gestuurd = '';

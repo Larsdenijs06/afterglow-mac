@@ -113,7 +113,10 @@
   function openMenu(t, x, y, row) {
     const items = [];
     if (row) items.push(['play', 'Afspelen', () => row.click()]);
-    items.push(['queue', 'In de wachtrij', () => AG.enqueue({ uri: uriOf(t), name: t.name })]);
+    // een nummer dat alleen van deze Mac bekend is, zoeken we eerst op bij Spotify
+    const echt = (doe) => async () => { const f = /^\w{22}$/.test(t.id) ? t : await window.BRON?.echtNummer?.({ name: t.name, by: t.artists?.[0]?.name || '', duur: t.duration_ms || 0 }).catch(() => null); if (!f) return toast(Date.now() < backoffUntil ? waitText() : `${t.name} kon ik nu niet vinden op Spotify.`, 4000); doe(f); };
+    items.push(['queue', 'In de wachtrij', echt((f) => AG.enqueue({ uri: uriOf(f), name: f.name }))]);
+    items.push(['lijst', 'Toevoegen aan playlist…', echt((f) => window.NAAR_LIJST?.(f))]);
     const saveIx = items.push(['heart', 'Opslaan in bibliotheek', () => setSaved(t, true)]) - 1;
     items.push(null);
     (t.artists || []).filter((a) => a.id).slice(0, 3).forEach((a) => items.push(['lib', 'Naar ' + a.name, () => { location.hash = '#/artist/' + a.id; }]));
@@ -121,7 +124,7 @@
     items.push(null, ...(window.MENU_EXTRA?.(t) || []), ['link', 'Link kopiëren', async () => {
       try { await navigator.clipboard.writeText('https://open.spotify.com/track/' + t.id); toast('Link gekopieerd'); } catch { toast('Kopiëren lukte niet'); }
     }]);
-    const icons = { ...I, lib: IC.lib, link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4 1.4 1.4 1.4-1.4a2 2 0 0 1 2.9 2.9l-3 3a2 2 0 0 1-3-.2zm4-4a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4-1.4-1.4-1.4 1.4a2 2 0 0 1-2.9-2.9l3-3a2 2 0 0 1 3 .2z"/>' };
+    const icons = { ...I, lib: IC.lib, lijst: '<path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/>', link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4 1.4 1.4 1.4-1.4a2 2 0 0 1 2.9 2.9l-3 3a2 2 0 0 1-3-.2zm4-4a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4-1.4-1.4-1.4 1.4a2 2 0 0 1-2.9-2.9l3-3a2 2 0 0 1 3 .2z"/>' };
     menu.innerHTML = items.map((it, i) => (it ? `<button role="menuitem" data-m="${i}">${svg(icons[it[0]] || '')}<span>${esc(it[1])}</span></button>` : '<hr>')).join('');
     menu.onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; closeMenu(); items[+b.dataset.m][2](); };
     menu.classList.add('on');
@@ -142,6 +145,13 @@
     e.preventDefault();
     openMenu(t, e.clientX, e.clientY, row && !row.classList.contains('now') ? row : null);
   });
+  /* de plusknop opent hetzelfde menu, zichtbaar bij elk nummer, in de speler en op het afspeelscherm */
+  const bijKnop = (b) => { const r = b.getBoundingClientRect(); return [r.right - 220, r.bottom + 6]; };
+  addEventListener('click', (e) => { const b = e.target.closest?.('.tr-plus'); if (!b) return; e.stopPropagation(); e.preventDefault(); const [clientX, clientY] = bijKnop(b); b.closest('.tr').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })); }, true);
+  addEventListener('keydown', (e) => { if (e.target.closest?.('.tr-plus') && (e.key === 'Enter' || e.key === ' ')) e.stopPropagation(); if (e.key === 'Escape' && menu.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); } }, true);
+  const nuPlus = (b) => { b.onclick = (e) => { e.stopPropagation(); const t = X.item; if (!t || t.type === 'episode') return toast('Zet eerst een nummer op.'); openMenu(t, ...bijKnop(b)); }; return b; };
+  const plusKnop = (attr) => nuPlus(el(`<button ${attr} aria-haspopup="menu" aria-label="Dit nummer toevoegen aan wachtrij of playlist" title="Toevoegen aan wachtrij of playlist">${window.PLUS}</button>`));
+  $('btn-like').after(plusKnop('id="btn-plus"')); document.querySelector('#mini .mp-more').after(plusKnop('class="mp-plus"'));
   addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctx')) closeMenu(); });
   addEventListener('blur', closeMenu);
   addEventListener('hashchange', closeMenu);

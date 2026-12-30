@@ -192,7 +192,7 @@
       return `<div class="tr" data-id="${esc(t.id)}" data-act="${act(fn)}" style="--len:${((t.duration_ms || 0) / max * 100).toFixed(1)}%">
         <span class="tr-n">${(o.from || 0) + i + 1}</span>${o.art ? pic(img(t.album?.images, 64)) : ''}
         <span class="tr-name">${esc(t.name)}</span><span class="tr-artist">${o.hideArtist && (t.artists || []).length < 2 ? '' : artistLinks(t.artists)}</span>
-        <span class="tr-heart">${svg(IC.heart)}</span><span class="tr-time">${fmt(t.duration_ms || 0)}</span></div>`;
+        <span class="tr-heart">${svg(IC.heart)}</span><span class="tr-time">${fmt(t.duration_ms || 0)}</span><button class="tr-plus" aria-label="Wachtrij, playlist en meer voor ${esc(t.name)}" aria-haspopup="menu" title="Wachtrij, playlist en meer">${window.PLUS}</button></div>`;
     }).join('')}</div>`;
   }
   /* kleine rij hoezen, altijd een regel hoog */

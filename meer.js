@@ -20,10 +20,13 @@
   window.BEWAAR_LIJST = savePlaylist;
   async function addTo(t) { // kiezer: aan welke playlist?
     if (!mayEdit()) return; const [j, me] = await Promise.all([soft(get('/me/playlists?limit=50')), soft(get('/me', 3600000))]); const l = (j?.items || []).filter((p) => p && (p.owner?.id === me?.id || p.collaborative)); $('pick')?.remove();
-    const p = el(`<section id="pick" class="panel xpanel on"><div class="xcard"><h2>Toevoegen aan…</h2><div class="names">${l.map((x, i) => `<button data-i="${i}">${pic(img(x.images, 64))}<span>${esc(x.name)}</span></button>`).join('')}</div></div></section>`); document.body.append(p);
+    const p = el(`<section id="pick" class="panel xpanel on"><div class="xcard"><h2>Toevoegen aan…</h2><form class="pick-nieuw"><input name="n" placeholder="Nieuwe playlist" aria-label="Naam van een nieuwe playlist" autocomplete="off" maxlength="100"><button class="btn">Maak</button></form><div class="names">${l.map((x, i) => `<button data-i="${i}">${pic(img(x.images, 64))}<span>${esc(x.name)}</span></button>`).join('')}</div></div></section>`); document.body.append(p);
+    p.querySelector('form').onsubmit = (e) => { e.preventDefault(); const n = e.target.n.value.trim(); if (!n) return e.target.n.focus(); p.remove(); savePlaylist(n, [t.uri || 'spotify:track:' + t.id]); };
+    p.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') p.remove(); };
     p.onclick = async (e) => { const b = e.target.closest('[data-i]'); if (!b && e.target !== p) return; p.remove(); if (!b) return; const r = await api('POST', `/playlists/${l[b.dataset.i].id}/items`, { uris: [t.uri || 'spotify:track:' + t.id] }); toast(r.ok ? `Toegevoegd aan ${l[b.dataset.i].name}` : 'Toevoegen lukte niet'); };
   }
-  window.MENU_EXTRA = (t) => [['queue', 'Toevoegen aan playlist…', () => addTo(t)],
+  window.NAAR_LIJST = addTo;
+  window.MENU_EXTRA = (t) => [
     ...(SMART.known().some((x) => x.i === t.id) ? [['heart', 'Wat vond ik toen nog meer mooi?', async () => { const r = await SMART.around(t.id); if (r) SMART.play([r.t, ...r.list.filter((x) => x.i !== t.id)], 'Rond ' + new Date(r.t.at).toLocaleDateString('nl', { day: 'numeric', month: 'long', year: 'numeric' })); }]] : [])];
   const mix0 = SMART.pages.mix;
   SMART.pages.mix = async (later, parts) => { const html = await mix0(later, parts); later(() => { const r = LIB.page.querySelector('.liner .acts'), h = LIB.page.querySelector('h1')?.textContent; if (!r) return; const b = el(`<button class="btn">${svg(I.queue)}<span>Bewaar als playlist</span></button>`); b.onclick = () => savePlaylist(h, [...LIB.page.querySelectorAll('.tr')].map((x) => 'spotify:track:' + x.dataset.id)); r.append(b); }); return html; };

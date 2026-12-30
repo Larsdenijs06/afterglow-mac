@@ -107,3 +107,4 @@ body.kast-op #lib::after{display:none}
 .telefoon .kast-thuis .desk{position:relative}
 .telefoon #t-dicht{top:calc(60dvh - var(--boven,0px) + 16px);right:0;width:44px;height:44px}
 .telefoon .kast-thuis:not(.kast-platen) #t-dicht{display:none}
+.kast-thuis #mijnkast .mk-paneel{padding-bottom:130px}

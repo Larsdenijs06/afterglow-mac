@@ -49,7 +49,7 @@ body.mini-mode #mijnkast{display:none}
 /* ---------- Mijn kast op het startscherm: links het menu, in het midden de kast, rechts je muziek ---------- */
 .kb-groot span,.kast-open .kb-2d,.kast-open .kb-groot{display:none!important}
 .slv-mee{position:fixed;left:-60px;top:-60px;width:120px;height:120px;border-radius:6px;box-shadow:0 14px 34px rgb(0 0 0/.45);pointer-events:none;z-index:200}
-.kast-thuis{--zij:clamp(236px,25vw,390px)}
+.kast-thuis{--zij:clamp(288px,25vw,390px)}
 .kast-thuis #mijnkast{background:#140c08;z-index:2;inset:0 var(--balk,10px) 0 0}
 html:not(.telefoon) body.kast-thuis.kast-balk #mijnkast{left:104px}
 html:not(.telefoon) body.kast-thuis:not(.kast-balk) #mijnkast::before{content:'';position:absolute;z-index:1;inset:0 auto 0 0;width:210px;pointer-events:none;background:linear-gradient(90deg,rgb(20 12 8/.5),rgb(20 12 8/.3) 45%,transparent)}
@@ -101,3 +101,9 @@ html:not(.telefoon) body.kast-thuis #mijnkast .mk-paneel{padding-bottom:120px}
 @media (prefers-reduced-motion:reduce){html:not(.telefoon) body.kast-thuis .desk{transition:none}}
 body.kast-op #lib::after{display:none}
 .telefoon #lib::before{z-index:5}
+#t-dicht{position:absolute;z-index:3;top:20px;right:16px;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:var(--soft);color:inherit;cursor:pointer}
+#t-dicht:hover{background:rgb(255 236 214/.24)}
+#t-dicht svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.telefoon .kast-thuis .desk{position:relative}
+.telefoon #t-dicht{top:calc(60dvh - var(--boven,0px) + 16px);right:0;width:44px;height:44px}
+.telefoon .kast-thuis:not(.kast-platen) #t-dicht{display:none}

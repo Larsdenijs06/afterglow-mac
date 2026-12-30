@@ -38,6 +38,11 @@
   const backBtn = el(`<button id="btn-lib" title="Terug (Esc)">${svg(IC.back)}</button>`);
   $('tools').prepend(backBtn);
   backBtn.onclick = () => { location.hash = lastLibHash || '#/'; };
+  // pijltje terug op elke pagina: eigen spoor in plaats van history.back, want daar zit het afspeelscherm ook tussen
+  const terugBtn = el(`<button id="btn-terug" title="Vorige pagina" aria-label="Terug naar de vorige pagina">${svg(IC.back)}</button>`); lib.append(terugBtn);
+  const spoor = []; let gaTerug = false;
+  const volgSpoor = (h) => { if (!spoor.length && h !== '#/') spoor.push('#/'); if (spoor.at(-2) === h) spoor.pop(); else if (spoor.at(-1) !== h) spoor.push(h); if (spoor.length > 60) spoor.shift(); body.classList.toggle('kan-terug', spoor.length > 1); };
+  terugBtn.onclick = () => { if (spoor.length < 2) return; gaTerug = true; location.hash = spoor.at(-2); };
   $('sp-set').onclick = () => showPanel('settings', true);
   const page = $('page'), main = $('main');
 
@@ -439,7 +444,7 @@
     const parts = h.replace(/^#\/?/, '').split('/'), np = parts[0] === 'nu'; body.classList.toggle('lib-open', !np); THEME.follow(np);
     const fromNp = wasNp; wasNp = np; if (np) { pokeUI(); requestAnimationFrame(() => scrollTo(S.active, true)); return; }
     if (renderedHash === h && fromNp && !stale && again !== true) return;
-    const restore = traversed || fromNp; if (renderedHash === lastLibHash) scrollMemo.set(lastLibHash, main.scrollTop);
+    const restore = traversed || fromNp || gaTerug; gaTerug = false; volgSpoor(h); if (renderedHash === lastLibHash) scrollMemo.set(lastLibHash, main.scrollTop);
     lastLibHash = h; renderedHash = null; stale = false; pageMore = null;
     const nav = { album: 'kast', playlist: 'kast', artist: 'kast', liked: 'kast', bibliotheek: 'kast', mix: 'mixen', raad: 'spelletjes', toernooi: 'spelletjes', krillion: 'spelletjes', tier: 'kast', dagboek: 'kast', cijfers: 'kast', timer: 'mixen', jaar: 'kast', terugblik: 'kast', prestaties: 'kast', blad: 'kast', zinnen: 'kast', lps: 'kast', regels: 'mixen', stemming: 'mixen', route: 'mixen', tijdmachine: 'mixen', blind: 'mixen', week: 'mixen', stamboom: 'mixen', smaak: 'mixen', mixtape: 'mixen', wereld: 'mixen', speel: 'spelletjes' }[parts[0]] ?? parts[0];
     document.querySelectorAll('#spines a').forEach((a) => a.classList.toggle('on', a.dataset.nav === nav));

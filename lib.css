@@ -136,3 +136,7 @@ body.view-plaat #tools button { background: transparent; box-shadow: none; backd
 .dev { border-radius: 8px; } .dev-type { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; opacity: 1; color: var(--mute); } .panel { background: color-mix(in srgb, var(--deep) 90%, transparent); }
 /* zuinig: wat je niet ziet, draait niet */
 body.lib-open #stage, body.lib-open #idle, body.mini-mode #lib { display: none; } .mp-art { will-change: transform; } .lp { will-change: transform; }
+
+/* pijltje terug naar de vorige pagina, in de kantlijn naast de titel */
+#btn-terug { position: absolute; z-index: 3; left: 110px; top: clamp(22px, 3vh, 48px); width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: none; place-items: center; cursor: pointer; color: var(--ink); background: color-mix(in srgb, var(--paper) 78%, transparent); }
+#btn-terug svg { width: 21px; height: 21px; } #btn-terug:hover { background: var(--ink); color: var(--paper); } body.kan-terug #btn-terug { display: grid; }

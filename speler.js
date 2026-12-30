@@ -1,5 +1,5 @@
 /* Extra's op en om de draaitafel: zelf de naald verzetten, groeven tussen de nummers, scratchen,
-   een echt etiket, de tik van de uitloopgroef, een lampje en stickers. */
+   een echt etiket, de tik van de uitloopgroef, en stickers. */
 'use strict';
 (() => {
   if (!window.TABLE || !window.VORM) return;
@@ -46,12 +46,8 @@
     lp.onpointermove = (e) => { if (!s) return; const h = s.hoek(e); let d = h - s.h; if (d > 180) d -= 360; if (d < -180) d += 360; const snel = Math.min(3, Math.abs(d) / Math.max(4, e.timeStamp - s.t)), a = geluid(); s.h = h; s.t = e.timeStamp; lp._r = (lp._r || 0) + d; lp.style.rotate = lp._r + 'deg'; s.gn.gain.setTargetAtTime(Math.min(0.5, snel * 0.5) * sterkte(), a.currentTime, 0.012); s.bp.frequency.setTargetAtTime(320 + snel * 1500, a.currentTime, 0.02); clearTimeout(s.stil); s.stil = setTimeout(() => s?.gn.gain.setTargetAtTime(0, geluid().currentTime, 0.03), 60); };
     lp.onpointerup = lp.onpointercancel = () => { if (!s) return; clearTimeout(s.stil); s.gn.gain.setTargetAtTime(0, geluid().currentTime, 0.02); s.n.stop(geluid().currentTime + 0.2); s = null; lp.classList.remove('vast'); };
 
-    /* lampje */
-    const lamp = el('<button class="lampje" aria-label="Lampje aan of uit"><svg viewBox="0 0 90 150" aria-hidden="true"><path class="lj-voet" d="M20 142h50a4 4 0 0 0-4-8H24a4 4 0 0 0-4 8z"/><path class="lj-steel" d="M45 134V92L66 58"/><circle class="lj-knoop" cx="45" cy="92" r="4.500"/><path class="lj-kap" d="M48 40 82 60 62 82C44 78 34 62 34 48z"/><circle class="lj-bol" cx="51" cy="68" r="8"/></svg></button>'), brand = () => { const o = store.get('lampje', new Date().getHours() >= 18 || new Date().getHours() < 7); lamp.setAttribute('aria-pressed', o); area.classList.toggle('verlicht', o); };
-    area.append(lamp); brand(); lamp.onclick = () => { store.set('lampje', lamp.getAttribute('aria-pressed') !== 'true'); brand(); klik(); };
     window.STICKERS?.(tt); teken(tt); meet();
   }
-  const klik = () => { const a = geluid(), o = a.createOscillator(), g = a.createGain(); a.resume(); o.frequency.value = 1900; g.gain.setValueAtTime(0.09 * sterkte(), a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.03); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.04); };
 
   /* de plaat is uit: de naald tikt nog even door in de uitloopgroef */
   let tikker = 0, vorige = null; const stilte = () => { clearInterval(tikker); tikker = 0; document.querySelector('.tt')?.classList.remove('uitloop'); };

@@ -197,7 +197,7 @@ async function poll() {
   // Speelt het in Afterglow zelf, dan meldt de speler wijzigingen al en is af en toe kijken genoeg.
   const own = window.AFTERGLOW_DEVICE && window.AG?.X.device?.id === window.AFTERGLOW_DEVICE;
   let wait = document.hidden ? 15000 : own ? 15000 : S.playing ? 4000 : 6000;
-  if (window.TELEFOON) wait = document.hidden ? 60000 : S.playing ? 9000 : 12000; // zuinig met verzoeken
+  if (window.TELEFOON) wait = document.hidden ? 60000 : S.playing ? 4000 : 6000; // sneller bijwerken, maar zuinig als het scherm uit is
   if (S.playing && S.track?.duration) wait = Math.max(700, Math.min(wait, S.track.duration - pos() + 600)); // bij het volgende nummer meteen kijken
   const lokaal = !!window.LOKAAL?.active(); if (lokaal && (LOKAAL.state.playing || Date.now() < backoffUntil)) { S.polled = true; pollTimer = setTimeout(poll, 5000); return; } // Windows vertelt het al
   if (Date.now() < backoffUntil) { S.polled = true; pollTimer = setTimeout(poll, Math.min(60000, backoffUntil - Date.now() + 50)); return; }

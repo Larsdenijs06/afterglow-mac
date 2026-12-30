@@ -5,7 +5,7 @@
   if (!window.SMART) return;
   const { IC, soft, get } = LIB, { esc, svg, el, X } = AG, root = document.documentElement;
   const STANDAARD = { apparaat: 'lp', meubel: 'noten', vinyl: 'zwart', label: 'hoes', licht: 'kamer', thema: 'hoes', kleur: '#7b2cbf', album: 'decor', blad: 'geen', tekst: 100,
-    uur: true, seizoen: true, rand: true, lampje: true, slijtage: true, kantel: true, letters: true, folie: true, groeven: true, uitloop: true, stickers: true, weer: false, plaats: '' };
+    uur: true, seizoen: true, rand: true, slijtage: true, kantel: true, letters: true, folie: true, groeven: true, uitloop: true, stickers: true, weer: false, plaats: '' };
   const v = { ...STANDAARD, ...store.get('vorm', {}) }, bewaar = () => store.set('vorm', v);
   if (!store.get('vormZwart')) { store.set('vormZwart', 1); if (v.vinyl === 'hoes') { v.vinyl = 'zwart'; bewaar(); } } // zwart is nu gewoon; een gekleurde plaat kies je zelf
   const rustig = () => body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +25,7 @@
   const DAGDEEL = () => { const h = new Date().getHours(); return h < 6 ? 'nacht' : h < 11 ? 'ochtend' : h < 17 ? 'dag' : h < 21 ? 'avond' : 'nacht'; };
   function zet() {
     for (const k of ['apparaat', 'meubel', 'vinyl', 'label', 'licht', 'thema', 'album', 'blad']) root.dataset[k] = v[k];
-    for (const k of ['rand', 'lampje', 'kantel', 'folie', 'stickers']) root.toggleAttribute('data-' + k, !!v[k]);
+    for (const k of ['rand', 'kantel', 'folie', 'stickers']) root.toggleAttribute('data-' + k, !!v[k]);
     root.dataset.uur = v.uur ? DAGDEEL() : 'uit'; root.style.setProperty('--tekst', (v.tekst / 100).toFixed(2)); root.toggleAttribute('data-tekst', v.tekst !== 100);
     seizoen(); weer();
   }
@@ -115,7 +115,7 @@
     ['Kleuren', 'thema', [['hoes', 'Van de hoes'], ['papier', 'Papier'], ['kleur', 'Eigen kleur']]],
     ['Album', 'album', [['decor', 'Hoes als decor'], ['klap', 'Klaphoes']]],
     ['Tekst', 'tekst', [[90, 'Kleiner'], [100, 'Gewoon'], [112, 'Groter'], [125, 'Groot']]]];
-  const AAN = [['uur', 'Licht dat met de dag meeloopt'], ['seizoen', 'Sneeuw, blaadjes en confetti in het seizoen'], ['rand', 'Zachte gloed langs de rand'], ['lampje', 'Lampje naast de draaitafel'], ['groeven', 'Groeven tussen de nummers op de plaat'], ['uitloop', 'Tik van de uitloopgroef als de plaat klaar is'], ['kantel', 'Hoezen kantelen mee'], ['letters', 'Eigen letter per genre'], ['folie', 'Folie op nieuwe platen, stof op oude'], ['slijtage', 'Slijtplekken op platen die je veel draait'], ['stickers', 'Stickers op de draaitafel']];
+  const AAN = [['uur', 'Licht dat met de dag meeloopt'], ['seizoen', 'Sneeuw, blaadjes en confetti in het seizoen'], ['rand', 'Zachte gloed langs de rand'], ['groeven', 'Groeven tussen de nummers op de plaat'], ['uitloop', 'Tik van de uitloopgroef als de plaat klaar is'], ['kantel', 'Hoezen kantelen mee'], ['letters', 'Eigen letter per genre'], ['folie', 'Folie op nieuwe platen, stof op oude'], ['slijtage', 'Slijtplekken op platen die je veel draait'], ['stickers', 'Stickers op de draaitafel']];
   const binnen = () => `<header class="top"><h1>Uiterlijk</h1><p class="by">Wat je kiest, zie je meteen.</p></header><div class="vormen">
     <div>${KEUZE.map(([n, k, l]) => `<div class="tm-k"><span>${n}</span><div role="group" aria-label="${n}">${l.map(([w, t]) => `<button data-k="${k}" data-v="${w}" class="${v[k] === w ? 'on' : ''}" aria-pressed="${v[k] === w}">${t}</button>`).join('')}${k === 'thema' && v.thema === 'kleur' ? `<input type="color" id="v-kleur" value="${esc(v.kleur)}" aria-label="Jouw kleur">` : ''}</div></div>`).join('')}</div>
     <div>${AAN.map(([k, t]) => `<label class="row"><span>${t}</span><input type="checkbox" data-a="${k}" ${v[k] ? 'checked' : ''}></label>`).join('')}<label class="row"><span>Het weer buiten</span><input type="checkbox" data-a="weer" ${v.weer ? 'checked' : ''}></label>${v.weer ? `<div class="row"><span>Woonplaats</span><input id="v-plaats" class="in-lijst" value="${esc(v.plaats)}" placeholder="Bijvoorbeeld Utrecht" autocomplete="off" aria-label="Woonplaats"></div><p class="note">Alleen deze plaatsnaam gaat naar Open-Meteo, een open weerdienst.</p>` : ''}

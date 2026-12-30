@@ -131,7 +131,7 @@ export class Kamer {
     if (this.muurDoel && !(Math.abs(this.muurM.color.r - this.muurDoel.r) + Math.abs(this.muurM.color.g - this.muurDoel.g) + Math.abs(this.muurM.color.b - this.muurDoel.b) < 0.004)) { this.muurM.color.lerp(this.muurDoel, Math.min(1, s * 2.5)); this.vuil = true; }
     const gl = (this.K?.gloed || 0) * 2.2 * this.snel; if (Math.abs(gl - this.gloed.intensity) > 0.01) { this.gloed.intensity = gl; this.vuil = true; }
     if (this.snel && !kalm) { this.draai += s * this.snel * 3.49; this.vuil = true; } if (!this.vuil) return; this.vuil = false;
-    this.lpD.rotation.y = -this.draai; this.cdD.rotation.y = -this.draai * 1.6; const rustH = 0.12, begin = -0.36, eind = -0.75, op = Math.min(1, this.arm / 0.6); this.armB.rotation.y = rustH + (begin + (eind - begin) * this.voort - rustH) * op; this.armB.rotation.x = 0.065 - (1 - this.arm) * 0.1;
+    this.lpD.rotation.y = -this.draai; this.cdD.rotation.y = -this.draai * 1.6; const rustH = 0.12, begin = -0.515, eind = -0.85, op = Math.min(1, this.arm / 0.6); this.armB.rotation.y = rustH + (begin + (eind - begin) * this.voort - rustH) * op; this.armB.rotation.x = 0.065 - (1 - this.arm) * 0.1;
     this.spoelen.forEach((x, i) => { x.g.rotation.z = this.draai * 0.7; x.band.scale.setScalar(i ? 0.62 + 0.42 * this.voort : 1.04 - 0.42 * this.voort); }); this.meters.forEach((n, i) => { n.rotation.z = 0.7 - this.snel * (0.75 + 0.22 * Math.sin(t / 170 + i * 1.7) + 0.13 * Math.sin(t / 61 + i)); }); this.lampjeM.emissiveIntensity = 2.4 * this.snel; this.r.render(this.s, this.cam);
   }
 }
